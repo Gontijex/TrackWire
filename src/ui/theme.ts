@@ -42,7 +42,7 @@ function apply(): void {
   root.style.colorScheme = resolved;
   // the mobile browser chrome follows the interface colour
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", resolved === "dark" ? "#0b0b0f" : "#f2f3f7");
+  if (meta) meta.setAttribute("content", resolved === "dark" ? "#05080f" : "#14213d");
   for (const fn of listeners) fn(current);
 }
 

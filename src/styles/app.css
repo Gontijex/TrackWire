@@ -26,9 +26,14 @@
 
 :root {
   /* accents shared by both themes */
-  --accent: #6d5cff;
-  --accent-strong: #5a45ff;
-  --accent-soft: #6d5cff26;
+  /* One accent, amber, on navy. Every other colour on screen already means
+     something: a wire, or an error. White on amber cannot be read, so whatever
+     is written on the accent goes in --on-accent. */
+  --navy: #14213d;
+  --accent: #fca311;
+  --accent-strong: #ffbb45;
+  --accent-soft: #fca31138;
+  --on-accent: #14213d;
   --amber: #f0a636;
   --cyan: #22c3e6;
   --green: #35c281;
@@ -51,21 +56,21 @@
 /* ---------------- dark theme ---------------- */
 
 :root[data-theme="dark"] {
-  --bg: #0b0b0f;
-  --surface: #141419;
-  --surface-2: #1b1b22;
-  --surface-3: #23232c;
-  --border: #2a2a34;
-  --border-soft: #20202a;
-  --txt: #f2f2f5;
-  --txt-dim: #9b9baa;
-  --txt-faint: #6c6c7d;
+  --bg: #05080f;
+  --surface: #0f182c;
+  --surface-2: #14213d;
+  --surface-3: #1d2d50;
+  --border: #2a3c63;
+  --border-soft: #1e2c4c;
+  --txt: #ffffff;
+  --txt-dim: #b3bdd2;
+  --txt-faint: #7f8ba6;
   /* the sheet has a dark guise of its own, see render/palette.ts */
-  --canvas: #15171d;
-  --canvas-frame: #0b0b0f;
-  --canvas-pill: #1f2229e6;
+  --canvas: #080c16;
+  --canvas-frame: #05080f;
+  --canvas-pill: #14213de6;
   --canvas-pill-txt: #d6d9e2;
-  --canvas-pill-bd: #333a47;
+  --canvas-pill-bd: #2a3c63;
   --danger-bg: #2a1a1e;
   --danger-bd: #5a2a33;
   --warn-bg: #2a2318;
@@ -76,19 +81,19 @@
 /* ---------------- light theme ---------------- */
 
 :root[data-theme="light"] {
-  --bg: #eef0f5;
+  --bg: #e5e5e5;
   --surface: #ffffff;
-  --surface-2: #f5f6fa;
-  --surface-3: #eaecf3;
-  --border: #d8dbe4;
-  --border-soft: #e6e8ef;
-  --txt: #14151a;
-  --txt-dim: #5c6070;
-  --txt-faint: #8b90a0;
-  --canvas: #f4f6f9;
-  --canvas-frame: #dfe2ea;
+  --surface-2: #f6f6f7;
+  --surface-3: #ececee;
+  --border: #d0d3da;
+  --border-soft: #e2e3e7;
+  --txt: #14213d;
+  --txt-dim: #515c74;
+  --txt-faint: #79839a;
+  --canvas: #fafafa;
+  --canvas-frame: #d5d7dc;
   --canvas-pill: #ffffffe6;
-  --canvas-pill-txt: #2b2f38;
+  --canvas-pill-txt: #14213d;
   --canvas-pill-bd: #ccd1dc;
   --danger-bg: #fdecee;
   --danger-bd: #f3c2c8;
@@ -145,6 +150,16 @@ body {
 }
 
 .topbar {
+  /* navy in both themes: the bar is the same instrument by day and by night */
+  --surface: var(--navy);
+  --surface-2: #24304a;
+  --surface-3: #2f3f63;
+  --border: #33436a;
+  --border-soft: #2c3a5a;
+  --txt: #ffffff;
+  --txt-dim: #b9c2d6;
+  --txt-faint: #8f9bb6;
+  color: var(--txt);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -192,15 +207,12 @@ body {
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  background: linear-gradient(140deg, var(--accent), #9b7bff);
-  /* solid white: the mark sits on the violet and inherits nothing from the text beside it */
-  color: #ffffff;
-  box-shadow: 0 4px 12px #6d5cff40;
+  background: #0b1428;
+  color: var(--accent);
 }
 .brand__mark svg {
-  width: 18px;
-  height: 18px;
-  fill: #ffffff;
+  width: 20px;
+  height: 20px;
 }
 /* a class of its own rather than `.brand span`: that rule, being more specific
    than the brand, dimmed the icon by inheriting the tagline's grey */
@@ -417,7 +429,7 @@ body {
 .btn--primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   box-shadow: 0 6px 16px #6d5cff33;
 }
 .btn--primary:hover {
@@ -533,7 +545,7 @@ body {
 }
 .btn.is-active {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--txt);
   border-color: transparent;
 }
 
@@ -808,7 +820,7 @@ body {
 .menu__item:hover,
 .menu__item.is-active {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 .menu__item[aria-disabled="true"] {
   opacity: 0.4;
@@ -827,7 +839,8 @@ body {
   font-size: 11px;
 }
 .menu__item:hover kbd {
-  color: #ffffffbb;
+  color: inherit;
+  opacity: 0.75;
 }
 .menu__sep {
   height: 1px;
@@ -913,6 +926,68 @@ body {
 .guide p {
   margin: 0 0 10px;
   line-height: 1.6;
+}
+
+/* ---------------- gallery of looks ---------------- */
+
+.looks__title {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  color: var(--txt-dim);
+}
+.looks__size {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--txt-dim);
+}
+.looks__size input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+.looks__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.looks__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--txt);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.looks__tile svg {
+  width: 100%;
+  aspect-ratio: 2;
+  border-radius: 6px;
+  background: var(--canvas);
+}
+.looks__tile:hover {
+  border-color: var(--txt-faint);
+}
+.looks__tile[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.looks__bar {
+  margin-top: 8px;
+}
+.looks .btn {
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+.looks > .btn {
+  margin-top: 8px;
 }
 
 /* ---------------- dialogs ---------------- */
@@ -1009,7 +1084,7 @@ body {
 .picker__item:hover,
 .picker__item.is-active {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 .picker__item small {
   color: var(--txt-dim);
@@ -1020,7 +1095,8 @@ body {
 }
 .picker__item:hover small,
 .picker__item.is-active small {
-  color: #ffffffcc;
+  color: inherit;
+  opacity: 0.8;
 }
 .picker__empty {
   padding: 10px;
@@ -1063,7 +1139,7 @@ body {
   border: 0;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -1125,7 +1201,7 @@ body {
 }
 .palette__item.is-active {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--txt);
 }
 .palette__item kbd {
   color: var(--txt-faint);
