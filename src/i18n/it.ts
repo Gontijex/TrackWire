@@ -944,6 +944,10 @@ export const it = {
   "box.studs": "Posti a vite",
   "box.hint":
     "La scatola com'è comprata: i posti senza fili restano vuoti. Le cavità chiamate Rele1pino86, Fusivel3saida o VIA2 vanno al loro posto, col colore del filo.",
+  "looks.coverPairs": "Insieme",
+  "cover.pair.braid-shrink": "Calza + termorestringente",
+  "cover.pair.braid-ends": "Calza, termo alle estremità",
+  "cover.pair.shrink-loom": "Termo + corrugato",
   "breakout.y": "Y, 2 uscite",
   "breakout.t": "T, 2 uscite",
   "breakout.three": "3 uscite",

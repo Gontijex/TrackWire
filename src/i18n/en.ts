@@ -932,6 +932,10 @@ export const en = {
   "box.studs": "Bolted places",
   "box.hint":
     "The box as bought: places nothing is wired to are drawn empty. Cavities named Rele1pino86, Fusivel3saida or VIA2 go to their place, in the colour of their wire.",
+  "looks.coverPairs": "Together",
+  "cover.pair.braid-shrink": "Braid + shrink",
+  "cover.pair.braid-ends": "Braid, shrink at the ends",
+  "cover.pair.shrink-loom": "Shrink + conduit",
   "breakout.y": "Y, 2 ways",
   "breakout.t": "T, 2 ways",
   "breakout.three": "3 ways",

@@ -24,7 +24,7 @@ import { shieldTogether, unshield } from "@/core/shield";
 import type { Artwork, HarnessDoc, HNode, Table, BoxSize } from "@/core/types";
 import { drawJunctionBoot } from "@/render/boot";
 import { type ConnectorSymbol, connectorSymbol, visibleConnectorSymbols } from "@/render/connectors";
-import { COVERS, coverLayers, coverOutline, drawCover, toggleCover } from "@/render/covers";
+import { COVER_PAIRS, COVERS, coverLayers, coverOutline, drawCover, toggleCover } from "@/render/covers";
 import {
   CONNECTOR_FINISHES,
   drawConnectorFinish,
@@ -691,6 +691,17 @@ function render(app: AppContext, host: HTMLElement): void {
         on: c ? worn.includes(c) : !worn.length,
         picture: picture((g) => tube(g, "M-32,0 H32", c?.id), "-32 -16 64 32"),
         pick: () => cover(c && toggleCover(findSegment(app.doc, seg.id)?.cover, c.id), false),
+      })),
+    );
+    // the pairs that are bought and fitted together, one press each
+    section(
+      body,
+      t("looks.coverPairs"),
+      COVER_PAIRS.map((pair) => ({
+        label: t(`cover.pair.${pair.replace("+", "-")}`),
+        on: seg.cover === pair,
+        picture: picture((g) => tube(g, "M-32,0 H32", pair), "-32 -16 64 32"),
+        pick: () => cover(seg.cover === pair ? undefined : pair, false),
       })),
     );
     note(body, t("looks.coverHint"));

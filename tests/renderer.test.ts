@@ -225,7 +225,7 @@ describe("coverings one over another", () => {
     const g = new FakeElement("g");
     drawCover({ d: "M0,0 H100" }, coverLayers("braid+shrink+ends"), g as unknown as Element);
     const svg = g.innerHTML;
-    const width = Number(/stroke="#d5dde7" stroke-width="([\d.]+)"/.exec(svg)?.[1]);
+    const width = Number(/stroke="#4b535d" stroke-width="([\d.]+)"/.exec(svg)?.[1]);
     expect(width).toBeGreaterThan(0);
     expect(width).toBeLessThan(7);
     expect(g.children.at(-1)!.outerHTML).toContain('pathLength="100"');

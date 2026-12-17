@@ -46,14 +46,15 @@ export const COVERS: readonly Cover[] = [
   },
   { id: "ends", labelKey: "cover.ends", inner: "#16191e", ends: true },
   // silver weave both ways, so it reads as braid and not as a dashed line
+  // black, as it is usually sold, woven in a darker grey both ways
   {
     id: "braid",
     labelKey: "cover.braid",
-    inner: "#5d6b7e",
+    inner: "#121417",
     width: 8,
     weave: [
-      { stroke: "#d5dde7", dash: "2 2" },
-      { stroke: "#9aa7b8", dash: "2 2", offset: 2, width: 3 },
+      { stroke: "#4b535d", dash: "2 2" },
+      { stroke: "#353b43", dash: "2 2", offset: 2, width: 3.2 },
     ],
   },
   // wide and ribbed, thicker than the rest as the real one is
@@ -81,6 +82,9 @@ export const COVERS: readonly Cover[] = [
     weave: [{ stroke: "#96a0ad", dash: "1 5" }],
   },
 ];
+
+/** Coverings bought and fitted together, offered as one. */
+export const COVER_PAIRS = ["braid+shrink", "braid+ends", "shrink+loom"] as const;
 
 /** The coverings of a branch from the inside out; names not known are passed over. */
 export const coverLayers = (value: string | undefined): Cover[] =>
