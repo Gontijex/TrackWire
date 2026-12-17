@@ -18,6 +18,7 @@
  * which side "sideways" is.
  */
 
+import { isShielded, shieldedEnds } from "@/core/shield";
 import { colorsOf } from "@/core/colors";
 import { declaredColor, findNode, findSegment, nodeDegree, segmentPath, segmentsOf } from "@/core/doc";
 import { endpointConnector, namedNodes, routeWires } from "@/core/routing";
@@ -849,9 +850,11 @@ export function drawWirePreview(
   const sides = bundleSides(doc, all);
   const laneOf = lanes(wanted, runs, outwardEnds(doc, all), sides);
 
+  const shielded = shieldedEnds(doc);
   for (const route of wanted) {
     const run = runs.get(route.wire.index);
     if (!run?.length) continue;
+    const screened = isShielded(shielded, route.wire.from, route.wire.to);
 
     // A circuit written straight through a joint is two wires, so it is drawn
     // as two: the run is cut where it crossed, and nothing is drawn between the
@@ -903,7 +906,17 @@ export function drawWirePreview(
       if (!d) return;
 
       const stroke = { d, fill: "none", "pointer-events": "none", "stroke-linecap": "round" };
-      el("path", { ...stroke, stroke: wireHalo(base) ?? palette().paper, "stroke-width": CASING_W }, parent);
+      if (screened) {
+        // seen through its screen: a braid either side of the colour
+        el("path", { ...stroke, stroke: "#5b6674", "stroke-width": CASING_W + 0.6 }, parent);
+        const braid = { stroke: "#d5dbe2", "stroke-width": CASING_W, "stroke-dasharray": "1.6 1.2" };
+        el("path", { ...stroke, "stroke-linecap": "butt", ...braid }, parent);
+      } else
+        el(
+          "path",
+          { ...stroke, stroke: wireHalo(base) ?? palette().paper, "stroke-width": CASING_W },
+          parent,
+        );
       el("path", { ...stroke, stroke: base, "stroke-width": STRAND_W }, parent);
 
       // Every colour after the first is a band printed across the wire and

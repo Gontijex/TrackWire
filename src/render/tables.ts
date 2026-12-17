@@ -112,6 +112,7 @@ export function drawTable(
   const W = widths.reduce((a, b) => a + b, 0);
   const { h: H } = tableSize(table, meta, t);
   const colorCol = colorColumn(table);
+  const shielded = new Set(table.shields?.flat());
   let y = 0;
 
   /** Marks one cell Find matched; behind the text, so the text stays readable. */
@@ -280,6 +281,22 @@ export function drawTable(
           },
           g,
         );
+        // a wire in a shielded cable is told by the screen either side of it
+        if (shielded.has(String(row[0] ?? "")))
+          for (const edge of [x + 2, x + w - 2])
+            el(
+              "line",
+              {
+                x1: edge,
+                y1: y + 1,
+                x2: edge,
+                y2: y + ROW_H - 1,
+                stroke: "#8d98a6",
+                "stroke-width": 2,
+                "stroke-dasharray": "1.6 1.2",
+              },
+              g,
+            );
         // No name over the swatch. It only ever fitted on single colours, so
         // the column came out half labelled and half not, and the eye read the
         // difference as meaning something it did not.

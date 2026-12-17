@@ -1,3 +1,4 @@
+import { coverLayers, coverThrough, drawCover } from "@/render/covers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeDoc } from "@/core/doc";
 import { Store } from "@/core/store";
@@ -216,5 +217,18 @@ describe("keeping tables between draws", () => {
       world: again as unknown as SVGGElement,
     }).redrawNow();
     expect(world.innerHTML).toBe(again.innerHTML);
+  });
+});
+
+describe("coverings one over another", () => {
+  it("show every one, the inner narrower, and a piece at the ends only there", () => {
+    const g = new FakeElement("g");
+    drawCover({ d: "M0,0 H100" }, coverLayers("braid+shrink+ends"), g as unknown as Element);
+    const svg = g.innerHTML;
+    const width = Number(/stroke="#8a94a2" stroke-width="([\d.]+)"/.exec(svg)?.[1]);
+    expect(width).toBeGreaterThan(0);
+    expect(width).toBeLessThan(7);
+    expect(g.children.at(-1)!.outerHTML).toContain('pathLength="100"');
+    expect(coverThrough("braid+ends").map((c) => c.id)).toEqual(["braid"]);
   });
 });

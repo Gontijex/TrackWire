@@ -4,6 +4,7 @@ import { CATALOG_KINDS, catalogWidth, syncCatalogs } from "./catalog";
 import { normalizeDefaults } from "./defaults";
 import { normalizeExemptColors } from "./exempt";
 import { seedIds, uid } from "./ids";
+import { normalizeShields } from "./shield";
 import { T_MAX, T_MIN, alongPolyline, clamp, dist, polylineLength, projectPolyline } from "./geometry";
 
 /* ============================ Construction ============================ */
@@ -112,6 +113,7 @@ export function normalizeDoc(input: unknown): HarnessDoc {
     if (mate && mate !== id) node.mate = mate;
     if ((FACINGS as readonly string[]).includes(str(src.facing))) node.facing = src.facing;
     if (str(src.finish)) node.finish = str(src.finish);
+    if (src.bootOff === true) node.bootOff = true;
     if (str(src.face)) node.face = str(src.face);
     if (src.showFace === true) node.showFace = true;
     doc.nodes.push(node);
@@ -201,6 +203,8 @@ export function normalizeDoc(input: unknown): HarnessDoc {
     if (node && seenNodeIds.has(node)) table.node = node;
     if (src.autoLink === false) table.autoLink = false;
     if (kind === "table" && str(src.housing).trim()) table.housing = str(src.housing).trim();
+    const shields = kind === "table" ? normalizeShields(src.shields, table.rows) : undefined;
+    if (shields) table.shields = shields;
     if (kind === "table" && str(src.spliced).trim()) table.spliced = str(src.spliced).trim();
     const symbols =
       kind === "housings" || kind === "terminations" ? normalizeSymbols(src.symbols) : undefined;

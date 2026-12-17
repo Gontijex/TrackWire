@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { normalizeDoc } from "@/core/doc";
 import { PARTS } from "@/core/parts";
+import { isShielded, shieldedEnds, shieldTogether, unshield } from "@/core/shield";
 import { en } from "@/i18n/en";
 import { connectorSymbol, visibleConnectorSymbols } from "@/render/connectors";
 import { cavitiesOf, faceOf, faceSpots, FACE_LAYOUTS } from "@/render/faces";
+import { elbowOf } from "@/render/finishes";
 import "@/render/shapes";
 
 describe("the parts", () => {
@@ -34,7 +36,71 @@ describe("the parts", () => {
   });
 });
 
+describe("shielded cables", () => {
+  const harness = () =>
+    normalizeDoc({
+      nodes: [
+        { id: "a", x: 0, y: 0, kind: "connector", name: "CKP" },
+        { id: "b", x: 200, y: 0, kind: "connector", name: "ECU" },
+      ],
+      segments: [{ id: "s", a: "a", b: "b", cover: "shielded" }],
+      tables: [
+        {
+          id: "t",
+          node: "a",
+          x: 0,
+          y: 0,
+          kind: "table",
+          rows: [["1"], ["2"], ["3"]],
+          shields: [["1", "2", "9"], ["2"]],
+        },
+      ],
+    });
+
+  it("keeps only cavities the table has, each in one cable", () => {
+    expect(harness().tables[0]!.shields).toEqual([["1", "2"]]);
+  });
+
+  it("counts a wire named from either of its ends, and follows a rename", () => {
+    const doc = harness();
+    expect(isShielded(shieldedEnds(doc), "CKP.1", "ECU.1")).toBe(true);
+    expect(isShielded(shieldedEnds(doc), "ECU.2", "ckp.2 ")).toBe(true);
+    expect(isShielded(shieldedEnds(doc), "CKP.3", "ECU.3")).toBe(false);
+    doc.nodes[0]!.name = "CRANK";
+    expect(isShielded(shieldedEnds(doc), "CRANK.1", "ECU.1")).toBe(true);
+  });
+
+  it("moves a cavity from one cable to another, and leaves nothing behind when undone", () => {
+    const table = harness().tables[0]!;
+    shieldTogether(table, ["2", "3"]);
+    expect(table.shields).toEqual([["1"], ["2", "3"]]);
+    unshield(table, 0);
+    unshield(table, 0);
+    expect("shields" in table).toBe(false);
+  });
+});
+
+describe("a boot left off", () => {
+  it("keeps which one it was, and an elbow stops turning the connector", () => {
+    const of = (over: object) =>
+      normalizeDoc({ nodes: [{ id: "c", x: 0, y: 0, kind: "connector", finish: "elbow-left", ...over }] })
+        .nodes[0]!;
+    expect(elbowOf(of({}))).not.toBe(0);
+    expect(of({ bootOff: true })).toMatchObject({ finish: "elbow-left", bootOff: true });
+    expect(elbowOf(of({ bootOff: true }))).toBe(0);
+  });
+});
+
 describe("the face of a connector", () => {
+  it("is there for a part before it has a table, in the arrangement it is known by", () => {
+    const doc = normalizeDoc({
+      nodes: [{ id: "c", x: 0, y: 0, kind: "connector", name: "C1", style: "part-tps-gol" }],
+    });
+    const face = faceOf(doc, doc.nodes[0]!)!;
+    expect(face.layout).toBe("oval");
+    expect(face.cavities.map((c) => c.label)).toEqual(["A", "B", "C"]);
+  });
+
   const drawing = (rows: string[][], over: object = {}) =>
     normalizeDoc({
       nodes: [{ id: "c", x: 0, y: 0, kind: "connector", name: "C1", ...over }],

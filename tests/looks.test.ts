@@ -10,7 +10,7 @@ import {
   splitSegment,
 } from "@/core/doc";
 import { visibleConnectorSymbols } from "@/render/connectors";
-import { COVERS } from "@/render/covers";
+import { COVERS, coverLayers, toggleCover } from "@/render/covers";
 import { CONNECTOR_FINISHES, JUNCTION_FINISHES, SPLICE_FINISHES } from "@/render/finishes";
 import "@/render/shapes";
 import { en } from "@/i18n/en";
@@ -118,4 +118,19 @@ it("has a name for everything the gallery offers", () => {
     ...BREAKOUTS,
   ].map((entry) => entry.labelKey);
   expect(keys.filter((key) => !(key in en))).toEqual([]);
+});
+
+describe("coverings one over another", () => {
+  it("are laid in the order they go on, and come off without disturbing the rest", () => {
+    const braid = toggleCover(undefined, "braid");
+    const both = toggleCover(braid, "shrink");
+    expect(both).toBe("braid+shrink");
+    expect(toggleCover("shrink", "braid")).toBe("braid+shrink");
+    expect(toggleCover(both, "braid")).toBe("shrink");
+    expect(toggleCover("shrink", "shrink")).toBeUndefined();
+  });
+
+  it("pass over a name a newer version may have written", () => {
+    expect(coverLayers("braid+kevlar+loom").map((c) => c.id)).toEqual(["braid", "loom"]);
+  });
 });

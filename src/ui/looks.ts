@@ -7,9 +7,11 @@ import {
   emptyDoc,
   findNode,
   findSegment,
+  findTable,
   isTerminalNode,
   nextName,
   nodeDegree,
+  nodeForTable,
   SYMBOL_SCALE,
   tableForNode,
 } from "@/core/doc";
@@ -17,10 +19,11 @@ import { PART_GROUPS, PARTS, partOf, type Part, type PartGroup } from "@/core/pa
 import { cavityTableFor } from "@/core/factories";
 import { snapTo } from "@/core/geometry";
 import { uid } from "@/core/ids";
-import type { Artwork, HarnessDoc, HNode } from "@/core/types";
+import { shieldTogether, unshield } from "@/core/shield";
+import type { Artwork, HarnessDoc, HNode, Table } from "@/core/types";
 import { drawJunctionBoot } from "@/render/boot";
 import { type ConnectorSymbol, connectorSymbol, visibleConnectorSymbols } from "@/render/connectors";
-import { COVERS, coverStyle, drawCover } from "@/render/covers";
+import { COVERS, coverLayers, drawCover, toggleCover } from "@/render/covers";
 import {
   CONNECTOR_FINISHES,
   drawConnectorFinish,
@@ -30,7 +33,7 @@ import {
   JUNCTION_FINISHES,
   SPLICE_FINISHES,
 } from "@/render/finishes";
-import { drawFace, FACE_LAYOUTS, faceOf } from "@/render/faces";
+import { cavitiesOf, drawFace, FACE_LAYOUTS, faceOf } from "@/render/faces";
 import { palette } from "@/render/palette";
 import { artStyle, artSymbol, symbolOf } from "@/render/shapes";
 import { el, SVGNS } from "@/render/svg";
@@ -61,7 +64,7 @@ function picture(draw: Draw, view: string): SVGSVGElement {
 const tube = (g: SVGGElement, d: string, cover?: string): void => {
   const shape = { d, fill: "none", "stroke-linecap": "butt" };
   el("path", { ...shape, stroke: palette().bundleOuter, "stroke-width": 9 }, g);
-  drawCover(shape, coverStyle(cover), g);
+  drawCover(shape, coverLayers(cover), g);
 };
 
 /** Symbols differ twofold in length, so each is shown at the scale that fits it. */
@@ -178,19 +181,24 @@ function finishTiles(
   none: string,
   show: (finish: string | undefined) => SVGSVGElement,
 ): Tile[] {
-  const known = offered.some((f) => f.id === node.finish);
+  const worn = node.bootOff ? undefined : node.finish;
+  const known = offered.some((f) => f.id === worn);
   const tile = (id: string | undefined, labelKey: string): Tile => ({
     label: app.t(labelKey),
-    on: id ? node.finish === id : !known,
+    on: id ? worn === id : !known,
     picture: show(id),
     pick: () =>
       editNode(app, node.id, (n) => {
+        delete n.bootOff;
         if (id) n.finish = id;
         else delete n.finish;
       }),
   });
   return [tile(undefined, none), ...offered.map((f) => tile(f.id, f.labelKey))];
 }
+
+/** Which side the face is looked at from; a way of looking, so it is not in the drawing. */
+let faceFrom: "wires" | "mouth" = "wires";
 
 /** The face, large enough to crimp by, and how its cavities are arranged. */
 function faceSection(app: AppContext, host: HTMLElement, node: HNode): void {
@@ -202,11 +210,23 @@ function faceSection(app: AppContext, host: HTMLElement, node: HNode): void {
   svg.setAttribute("class", "looks__face");
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", t("looks.face"));
-  const size = drawFace(el("g", {}, svg), face.layout, face.cavities);
+  const size = drawFace(el("g", {}, svg), face.layout, face.cavities, faceFrom);
   svg.setAttribute("viewBox", `${-size.w / 2 - 4} ${-size.h / 2 - 6} ${size.w + 8} ${size.h + 10}`);
   // a two-way would otherwise fill the panel
   svg.style.maxWidth = `${Math.round(size.w * 2.6)}px`;
   inside.append(svg);
+
+  const sides = document.createElement("div");
+  sides.className = "stack looks__bar";
+  for (const side of ["wires", "mouth"] as const) {
+    const button = action(t(`looks.from.${side}`), () => {
+      faceFrom = side;
+      refreshPanels();
+    });
+    button.setAttribute("aria-pressed", String(side === faceFrom));
+    sides.append(button);
+  }
+  inside.append(sides);
 
   const bar = document.createElement("div");
   bar.className = "stack looks__bar";
@@ -223,7 +243,7 @@ function faceSection(app: AppContext, host: HTMLElement, node: HNode): void {
   );
   bar.append(show);
   inside.append(bar);
-  note(inside, t("looks.faceHint"));
+  note(inside, t(partOf(node.style)?.face === face.layout ? "looks.faceKnown" : "looks.faceHint"));
 }
 
 /** What the guide says of a part: its codes, its coil time and what each pin is for. */
@@ -311,6 +331,112 @@ function placePart(app: AppContext, part: Part): void {
   });
 }
 
+/** On and off, for a thing that may be there or not. */
+function toggle(label: string, on: boolean, flip: () => void): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "switch" + (on ? " is-on" : "");
+  button.setAttribute("role", "switch");
+  button.setAttribute("aria-checked", String(on));
+  const track = document.createElement("span");
+  track.className = "switch__track";
+  const text = document.createElement("span");
+  text.textContent = label;
+  button.append(track, text);
+  button.addEventListener("click", flip);
+  return button;
+}
+
+const wearsBoot = (node: HNode): boolean =>
+  !node.bootOff && CONNECTOR_FINISHES.some((f) => f.id === node.finish);
+
+/** Puts the boot on or leaves it off; off, the drawing still knows which one it was. */
+function setBoot(node: HNode, on: boolean): void {
+  if (!on) {
+    if (node.finish) node.bootOff = true;
+    return;
+  }
+  delete node.bootOff;
+  if (!CONNECTOR_FINISHES.some((f) => f.id === node.finish)) node.finish = "boot";
+}
+
+/** A boot is optional: a switch for this connector, and one press for all of them. */
+function bootSwitch(app: AppContext, host: HTMLElement, node: HNode): void {
+  const { t } = app;
+  const bar = document.createElement("div");
+  bar.className = "stack looks__bar looks__boot";
+  const on = wearsBoot(node);
+  bar.append(toggle(t("looks.bootOn"), on, () => editNode(app, node.id, (n) => setBoot(n, !on))));
+  const all = (wear: boolean) => (): void => {
+    app.store.edit((doc) => {
+      for (const n of doc.nodes)
+        if (n.kind === "connector" && n.style !== "splice" && n.finish) setBoot(n, wear);
+    }, "looks-boots");
+  };
+  bar.append(action(t("looks.bootsOff"), all(false)), action(t("looks.bootsOn"), all(true)));
+  host.append(bar);
+}
+
+/** Cavities ticked for a cable that has not been made yet, by connector. */
+const ticked = new Map<string, Set<string>>();
+
+/** Which of its wires share a shielded cable. */
+function shieldSection(app: AppContext, parent: HTMLElement, node: HNode): void {
+  const { t } = app;
+  const table = tableForNode(app.doc, node.id);
+  if (!table) return;
+  const groups = table.shields ?? [];
+  const host = shelf(parent, "shield", t("looks.shield"), groups.length > 0);
+  const change = (fn: (own: Table) => void): void => {
+    ticked.delete(node.id);
+    app.store.edit((doc) => {
+      const own = findTable(doc, table.id);
+      if (own) fn(own);
+    }, "shield");
+  };
+
+  groups.forEach((group, index) => {
+    const row = document.createElement("div");
+    row.className = "stack looks__bar";
+    const what = document.createElement("span");
+    what.textContent = t("looks.shieldCable", { n: index + 1, pins: group.join(", ") });
+    row.append(
+      what,
+      action(t("looks.shieldUndo"), () => change((own) => unshield(own, index))),
+    );
+    host.append(row);
+  });
+
+  const taken = new Set(groups.flat());
+  const free = cavitiesOf(table).filter((c) => c.label && c.colors.length && !taken.has(c.label));
+  if (free.length) {
+    const chosen = ticked.get(node.id) ?? new Set<string>();
+    const join = action(t("looks.shieldJoin"), () => change((own) => shieldTogether(own, [...chosen])));
+    join.disabled = chosen.size < 1;
+    const picks = document.createElement("div");
+    picks.className = "looks__wires";
+    for (const cavity of free) {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = chosen.has(cavity.label);
+      box.addEventListener("change", () => {
+        if (box.checked) chosen.add(cavity.label);
+        else chosen.delete(cavity.label);
+        ticked.set(node.id, chosen);
+        join.disabled = chosen.size < 1;
+      });
+      const chip = document.createElement("i");
+      const [base, tracer] = cavity.colors;
+      chip.style.background = `linear-gradient(${base} 50%, ${tracer ?? base} 50%)`;
+      label.append(box, chip, cavity.label);
+      picks.append(label);
+    }
+    host.append(picks, join);
+  }
+  note(host, t("looks.shieldHint"));
+}
+
 function connectorSection(app: AppContext, host: HTMLElement, node: HNode): void {
   const { t, doc } = app;
   const table = tableForNode(doc, node.id);
@@ -340,6 +466,8 @@ function connectorSection(app: AppContext, host: HTMLElement, node: HNode): void
     artSection(app, host, node);
   }
 
+  shieldSection(app, host, node);
+  bootSwitch(app, host, node);
   const body = symbolOf(doc, node);
   const across = Math.max(40, (body?.half ?? 20) * 2 + 4);
   const bootView = `${36 - across * 2} ${-across / 2} ${across * 2} ${across}`;
@@ -349,6 +477,7 @@ function connectorSection(app: AppContext, host: HTMLElement, node: HNode): void
     finishTiles(app, node, CONNECTOR_FINISHES, "finish.none", (finish) =>
       picture((g) => {
         const sample = bare({ ...node, x: 0, y: 0 });
+        delete sample.bootOff;
         if (finish) sample.finish = finish;
         else delete sample.finish;
         const turn = elbowOf(sample);
@@ -450,7 +579,10 @@ function render(app: AppContext, host: HTMLElement): void {
   host.append(body);
   sizeControl(app, body);
 
-  const node = picked?.type === "node" ? findNode(doc, picked.id) : undefined;
+  // picking its cavity table asks about the connector as much as picking it does
+  const table = picked?.type === "table" ? findTable(doc, picked.id) : undefined;
+  const node =
+    picked?.type === "node" ? findNode(doc, picked.id) : table ? nodeForTable(doc, table) : undefined;
   const seg = picked?.type === "segment" ? findSegment(doc, picked.id) : undefined;
 
   if (node?.kind === "connector" && node.style !== "splice") connectorSection(app, body, node);
@@ -481,16 +613,27 @@ function render(app: AppContext, host: HTMLElement): void {
         }
       }, "looks-cover");
     };
+    const worn = coverLayers(seg.cover);
+    if (worn.length > 1) {
+      const sum = document.createElement("div");
+      sum.className = "looks__sum";
+      sum.append(picture((g) => tube(g, "M-32,0 H32", seg.cover), "-32 -8 64 16"));
+      const order = document.createElement("span");
+      order.textContent = worn.map((c) => t(c.labelKey)).join(" + ");
+      sum.append(order);
+      body.append(sum);
+    }
     section(
       body,
       t("looks.cover"),
       [undefined, ...COVERS].map((c) => ({
         label: t(c?.labelKey ?? "cover.none"),
-        on: coverStyle(seg.cover) === c,
+        on: c ? worn.includes(c) : !worn.length,
         picture: picture((g) => tube(g, "M-32,0 H32", c?.id), "-32 -16 64 32"),
-        pick: () => cover(c?.id, false),
+        pick: () => cover(c && toggleCover(findSegment(app.doc, seg.id)?.cover, c.id), false),
       })),
     );
+    note(body, t("looks.coverHint"));
     body.append(action(t("looks.coverAll"), () => cover(findSegment(app.doc, seg.id)?.cover, true)));
   } else {
     note(body, t("looks.pick"));

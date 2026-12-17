@@ -1,5 +1,6 @@
 import { tableForNode } from "@/core/doc";
 import { colorsOf } from "@/core/colors";
+import { partOf } from "@/core/parts";
 import type { HarnessDoc, HNode, Table } from "@/core/types";
 import { FLAT, box, dot } from "./flat";
 import { colorColumn } from "./tables";
@@ -21,6 +22,7 @@ export interface FaceLayout {
 
 export const FACE_LAYOUTS: readonly FaceLayout[] = [
   { id: "row", labelKey: "face.row" },
+  { id: "oval", labelKey: "face.oval" },
   { id: "double", labelKey: "face.double" },
   { id: "triple", labelKey: "face.triple" },
   { id: "round", labelKey: "face.round" },
@@ -30,6 +32,8 @@ export interface Cavity {
   label: string;
   /** colours of its wire, base first; empty with no wire in it */
   colors: readonly string[];
+  /** its wire runs in a shielded cable */
+  shielded?: boolean;
 }
 
 const PITCH = 17;
@@ -88,6 +92,8 @@ export const faceSpots = (layout: string, n: number): Spot[] =>
 /** The arrangement a connector is likeliest to have, until somebody says otherwise. */
 export function faceLayoutOf(node: HNode, n: number): string {
   if (node.face && FACE_LAYOUTS.some((l) => l.id === node.face)) return node.face;
+  const known = partOf(node.style)?.face;
+  if (known) return known;
   if (node.style.startsWith("round")) return "round";
   if (node.style === "ecu" || n > 20) return "triple";
   return n > 5 || (n === 4 && node.style.startsWith("sealed")) ? "double" : "row";
@@ -95,9 +101,11 @@ export function faceLayoutOf(node: HNode, n: number): string {
 
 export function cavitiesOf(table: Table): Cavity[] {
   const at = colorColumn(table);
+  const shielded = new Set(table.shields?.flat());
   return table.rows.map((row) => ({
     label: String(row[0] ?? ""),
     colors: at === undefined ? [] : (colorsOf(row[at]) ?? []),
+    shielded: shielded.has(String(row[0] ?? "")),
   }));
 }
 
@@ -105,11 +113,23 @@ export function cavitiesOf(table: Table): Cavity[] {
 const short = (label: string): string =>
   label.length <= 3 ? label : (/(\d+)\D*$/.exec(label)?.[1] ?? label.slice(0, 3));
 
-/** Draws a face with its middle at the origin of `g`, and says how large it is. */
-export function drawFace(g: Element, layout: string, cavities: readonly Cavity[]): { w: number; h: number } {
-  const spots = faceSpots(layout, cavities.length);
-  const w = Math.max(...spots.map((s) => Math.abs(s.x))) * 2 + CELL + 14;
-  const h = Math.max(...spots.map((s) => Math.abs(s.y))) * 2 + CELL + 14;
+/**
+ * Draws a face with its middle at the origin of `g`, and says how large it is.
+ *
+ * It is seen from the side the wires go in, which is how it is held to put them
+ * there, and also how the part it plugs into shows its own pins. From the
+ * `mouth` of the plug the same cavities are the other way round.
+ */
+export function drawFace(
+  g: Element,
+  layout: string,
+  cavities: readonly Cavity[],
+  from: "wires" | "mouth" = "wires",
+): { w: number; h: number } {
+  const spots = faceSpots(layout, cavities.length).map((s) => (from === "mouth" ? { x: -s.x, y: s.y } : s));
+  const oval = layout === "oval";
+  const w = Math.max(...spots.map((s) => Math.abs(s.x))) * 2 + CELL + (oval ? 34 : 14);
+  const h = Math.max(...spots.map((s) => Math.abs(s.y))) * 2 + CELL + (oval ? 24 : 14);
   const round = layout === "round";
   const size = round ? { w: Math.max(w, h), h: Math.max(w, h) } : { w, h };
 
@@ -118,13 +138,26 @@ export function drawFace(g: Element, layout: string, cavities: readonly Cavity[]
     dot(g, 0, 0, size.w / 2, FLAT.steel);
     dot(g, 0, 0, size.w / 2 - 3, FLAT.ink);
   } else {
-    box(g, -size.w / 2, -size.h / 2, size.w, size.h, FLAT.steel, 6);
-    box(g, -size.w / 2 + 3, -size.h / 2 + 3, size.w - 6, size.h - 6, FLAT.ink, 4);
+    box(g, -size.w / 2, -size.h / 2, size.w, size.h, FLAT.steel, oval ? size.h / 2 : 6);
+    box(g, -size.w / 2 + 3, -size.h / 2 + 3, size.w - 6, size.h - 6, FLAT.ink, oval ? size.h / 2 - 3 : 4);
+    // the rib that keeps an oval plug from going in upside down
+    if (oval) box(g, -size.w / 5, size.h / 2 - 8, (size.w * 2) / 5, 5, FLAT.steel, 1);
   }
 
   cavities.forEach((cavity, i) => {
     const s = spots[i]!;
     const [base, tracer] = cavity.colors;
+    // a ring of screen round the wires of a shielded cable
+    if (cavity.shielded)
+      box(
+        g,
+        s.x - CELL / 2 - 1.8,
+        s.y - CELL / 2 - 1.8,
+        CELL + 3.6,
+        CELL + 3.6,
+        "#e3e8ee",
+        round ? CELL : 4.4,
+      );
     box(g, s.x - CELL / 2, s.y - CELL / 2, CELL, CELL, base ?? FLAT.slate, round ? CELL / 2 : 3);
     if (tracer) {
       const r = CELL / 2;
@@ -160,11 +193,16 @@ export function drawFace(g: Element, layout: string, cavities: readonly Cavity[]
   return { w: size.w, h: size.h + 5 };
 }
 
-/** The face of a connector on the sheet; nothing for one with no cavity table. */
+/** Cables that end in an eye or a clamp: there is no plug, so no face to show. */
+const NO_PLUG = new Set(["lug", "ring", "battery", "part-battery-pos", "part-battery-neg"]);
+
+/** The face of a connector: from its cavity table, or else from the part it is. */
 export function faceOf(doc: HarnessDoc, node: HNode): { layout: string; cavities: Cavity[] } | null {
-  if (node.kind !== "connector" || node.style === "splice") return null;
+  if (node.kind !== "connector" || node.style === "splice" || NO_PLUG.has(node.style)) return null;
   const table = tableForNode(doc, node.id);
-  if (!table?.rows.length) return null;
-  const cavities = cavitiesOf(table);
+  const cavities = table?.rows.length
+    ? cavitiesOf(table)
+    : (partOf(node.style)?.pins.map(([label]): Cavity => ({ label, colors: [] })) ?? []);
+  if (!cavities.length) return null;
   return { layout: faceLayoutOf(node, cavities.length), cavities };
 }

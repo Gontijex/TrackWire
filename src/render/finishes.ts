@@ -63,11 +63,14 @@ const rect = (
 
 /* ---------------- connectors ---------------- */
 
+/** The boot a connector wears now: none while it is left off. */
+const bootOf = (node: HNode): string | undefined => (node.bootOff ? undefined : node.finish);
+
 /** How far an elbow boot turns the connector away from its cable. */
 export function elbowOf(node: HNode): number {
   if (node.kind !== "connector") return 0;
-  if (node.finish === "elbow-left") return Math.PI / 2;
-  return node.finish === "elbow-right" ? -Math.PI / 2 : 0;
+  if (bootOf(node) === "elbow-left") return Math.PI / 2;
+  return bootOf(node) === "elbow-right" ? -Math.PI / 2 : 0;
 }
 
 /**
@@ -75,7 +78,7 @@ export function elbowOf(node: HNode): number {
  * at the origin; `toCable` is the way the cable leaves, seen from there.
  */
 export function drawConnectorFinish(node: HNode, g: Element, toCable: number): void {
-  switch (node.finish) {
+  switch (bootOf(node)) {
     case "boot":
       el("path", { d: "M-9,-9 H0 L17,-6 V6 L0,9 H-9 Z", fill: RUBBER }, g);
       rect(g, -10, -10, 4, 20, LIP);

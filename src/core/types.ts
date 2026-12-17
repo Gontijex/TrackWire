@@ -51,6 +51,8 @@ export interface HNode {
    * kept and not drawn, so turning a connector into a junction loses nothing.
    */
   finish?: string;
+  /** The boot of a connector is left off, and which one it was is kept for putting it back. */
+  bootOff?: boolean;
   /** How the cavities of a connector are laid out on its face, when said rather than guessed. */
   face?: string;
   /** Its face is drawn on the sheet, beyond its nose. */
@@ -157,6 +159,8 @@ export interface Table {
    * keyed by its name. An entry with none is drawn with the generic one.
    */
   symbols?: Record<string, string>;
+  /** Cavities whose wires run in a shielded cable, one group to a cable. See `core/shield.ts`. */
+  shields?: string[][];
 }
 
 export interface DocMeta {

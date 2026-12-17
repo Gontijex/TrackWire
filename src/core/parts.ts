@@ -31,7 +31,11 @@ export type PinRole =
   | "heaterNeg"
   | "heaterPos"
   | "trim"
-  | "nernst";
+  | "nernst"
+  | "motorPos"
+  | "motorNeg"
+  | "signal1"
+  | "signal2";
 
 export type PartGroup = "ignition" | "injection" | "sensors" | "actuators";
 
@@ -46,6 +50,11 @@ export interface Part {
   /** coil charging time, as the guide gives it */
   dwell?: string;
   pins: readonly (readonly [pin: string, role: PinRole])[];
+  /**
+   * Arrangement of its face, when the real part has been seen: without it the
+   * face is a guess, and says so.
+   */
+  face?: string;
   from?: string;
 }
 
@@ -56,7 +65,7 @@ const part = (
   id: string,
   group: PartGroup,
   pins: Part["pins"],
-  more: Partial<Pick<Part, "codes" | "dwell" | "from">> = {},
+  more: Partial<Pick<Part, "codes" | "dwell" | "from" | "face">> = {},
 ): Part => ({ id: `part-${id}`, group, labelKey: `part.${id}`, pins, ...more });
 
 export const PARTS: readonly Part[] = [
@@ -256,11 +265,15 @@ export const PARTS: readonly Part[] = [
     "tps-gol",
     "sensors",
     [
-      ["1", "sensorNeg"],
-      ["2", "v5"],
-      ["3", "signal"],
+      ["A", "sensorNeg"],
+      ["B", "v5"],
+      ["C", "signal"],
     ],
-    { codes: "PF2C · PF6C", from: FT },
+    {
+      codes: "PF2C · PF6C",
+      from: OT,
+      face: "oval",
+    },
   ),
   part(
     "tps-corsa",
@@ -270,7 +283,7 @@ export const PARTS: readonly Part[] = [
       ["B", "sensorNeg"],
       ["C", "signal"],
     ],
-    { from: OT },
+    { from: OT, face: "oval" },
   ),
   part(
     "map",
@@ -341,6 +354,16 @@ export const PARTS: readonly Part[] = [
     ["+", "positive"],
     ["-", "negative"],
   ]),
+  part("throttle", "actuators", [
+    ["M+", "motorPos"],
+    ["M-", "motorNeg"],
+    ["5V", "v5"],
+    ["GND", "sensorNeg"],
+    ["S1", "signal1"],
+    ["S2", "signal2"],
+  ]),
+  part("battery-pos", "actuators", [["+", "positive"]]),
+  part("battery-neg", "actuators", [["-", "negative"]]),
   part("starter", "actuators", [
     ["30", "positive"],
     ["50", "command"],

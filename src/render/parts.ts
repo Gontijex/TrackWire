@@ -58,13 +58,60 @@ const probe = (g: SVGGElement, tip: string, long: number): void => {
   box(g, -42 - long, -5, 7, 10, tip);
 };
 
-const throttle = (g: SVGGElement, accent: string): void => {
-  box(g, -42, -25, 14, 50, FLAT.steel, 6);
-  dot(g, -35, -20, 2.4, FLAT.pale);
-  dot(g, -35, 20, 2.4, FLAT.pale);
-  dot(g, -35, 0, 16, FLAT.slate);
-  dot(g, -35, 0, 9, accent);
-  box(g, -40, -2, 10, 4, FLAT.ink, 1);
+/** A throttle body: the bore with its plate, and what moves it on either side. */
+const bore = (g: SVGGElement, x: number): void => {
+  box(g, x - 25, -25, 50, 50, FLAT.ash, 8);
+  for (const dx of [-20, 20]) for (const y of [-20, 20]) dot(g, x + dx, y, 2.4, FLAT.steel);
+  dot(g, x, 0, 21, FLAT.pale);
+  dot(g, x, 0, 18, FLAT.hole);
+  box(g, x - 18, -6, 36, 12, FLAT.brass, 6);
+  box(g, x - 22, -1.6, 44, 3.2, FLAT.brassDark, 1.6);
+  dot(g, x - 7, 0, 1.6, FLAT.pale);
+  dot(g, x + 7, 0, 1.6, FLAT.pale);
+};
+
+/** Worked by a cable: the sensor on one end of the shaft, the cable wheel on the other. */
+const throttle = (g: SVGGElement, sensor: string): void => {
+  bore(g, -56);
+  box(g, -33, -15, 15, 30, sensor, 4);
+  box(g, -29, -11, 7, 22, FLAT.slate, 2);
+  path(g, "M-81,-12 V16 C-90,16 -96,9 -96,2 C-96,-6 -90,-12 -81,-12 Z", FLAT.steel);
+  dot(g, -86, 2, 3, FLAT.pale);
+  stripe(g, -93, -5, -93, -26, FLAT.ink, 2.4);
+};
+
+/** A battery clamp that comes off by hand: four bolts round it, and a lever to let go. */
+const clamp = (g: SVGGElement, grip: string, gripDark: string, plus: boolean): void => {
+  path(g, "M-66,-24 C-52,-36 -30,-38 -12,-32 C-8,-30 -9,-26 -13,-26 C-28,-30 -46,-26 -58,-12 Z", grip);
+  for (const [x, y] of [
+    [-50, -27],
+    [-40, -30],
+    [-31, -31],
+  ] as const)
+    dot(g, x, y, 1.8, FLAT.hole);
+  path(g, "M-20,-24 C-10,-20 -6,-8 -6,0 C-6,8 -10,20 -20,24 L-34,14 V-14 Z", FLAT.brass);
+  dot(g, -42, 0, 16, FLAT.brass);
+  box(g, -68, -12, 18, 9, FLAT.brass, 2);
+  box(g, -68, 3, 18, 9, FLAT.brass, 2);
+  dot(g, -42, 0, 10, FLAT.hole);
+  box(g, -56, -3, 10, 6, FLAT.hole, 0);
+  box(g, -65, -12, 4, 26, FLAT.pale, 1);
+  box(g, -70, 13, 14, 14, grip, 2);
+  for (const x of [-67, -63, -59]) stripe(g, x, 14, x, 26, gripDark, 1.4);
+  dot(g, -63, -20, 8.5, grip);
+  dot(g, -63, -20, 4.5, FLAT.pale);
+  for (const [x, y] of [
+    [-20, -19],
+    [-12, -7],
+    [-12, 7],
+    [-20, 19],
+  ] as const) {
+    dot(g, x, y, 6, FLAT.pale);
+    dot(g, x, y, 4, FLAT.ash);
+    dot(g, x, y, 2, FLAT.slate);
+  }
+  stripe(g, -30, 0, -22, 0, FLAT.brassDark, 2);
+  if (plus) stripe(g, -26, -4, -26, 4, FLAT.brassDark, 2);
 };
 
 const threaded = (g: SVGGElement, body: string, dark: string): void => {
@@ -76,7 +123,7 @@ const threaded = (g: SVGGElement, body: string, dark: string): void => {
   box(g, -62, -4, 9, 8, body, 2);
 };
 
-const SHAPES: Record<string, { tip: number; half?: number; draw: Draw }> = {
+const SHAPES: Record<string, { tip: number; half?: number; bare?: boolean; draw: Draw }> = {
   "coil-r8": { tip: 75, draw: (g) => pencil(g, FLAT.red, FLAT.redDark) },
   "coil-gol": { tip: 75, draw: (g) => pencil(g, FLAT.ink, FLAT.slate) },
   "coil-marea": { tip: 75, draw: (g) => pencil(g, FLAT.slate, FLAT.ink) },
@@ -153,8 +200,21 @@ const SHAPES: Record<string, { tip: number; half?: number; draw: Draw }> = {
   "crank-vr": { tip: 66, draw: (g) => probe(g, FLAT.ink, 22) },
   "crank-hall": { tip: 66, draw: (g) => probe(g, FLAT.blue, 22) },
   "cam-hall": { tip: 56, draw: (g) => probe(g, FLAT.amber, 12) },
-  "tps-gol": { tip: 52, half: 25, draw: (g) => throttle(g, FLAT.pale) },
-  "tps-corsa": { tip: 52, half: 25, draw: (g) => throttle(g, FLAT.blue) },
+  "tps-gol": { tip: 98, half: 28, draw: (g) => throttle(g, FLAT.ink) },
+  "tps-corsa": { tip: 98, half: 28, draw: (g) => throttle(g, FLAT.blue) },
+  throttle: {
+    tip: 86,
+    half: 32,
+    draw(g) {
+      bore(g, -59);
+      box(g, -62, 17, 44, 14, FLAT.steel, 6);
+      box(g, -62, 17, 7, 14, FLAT.slate, 3);
+      box(g, -38, -27, 22, 42, FLAT.ink, 5);
+      box(g, -34, -22, 14, 12, FLAT.teal, 2);
+    },
+  },
+  "battery-pos": { tip: 74, half: 35, bare: true, draw: (g) => clamp(g, FLAT.red, FLAT.redDark, true) },
+  "battery-neg": { tip: 74, half: 35, bare: true, draw: (g) => clamp(g, FLAT.ink, FLAT.hole, false) },
   map: {
     tip: 64,
     draw(g) {
@@ -285,6 +345,8 @@ for (const [id, shape] of Object.entries(SHAPES))
     hidden: true,
     draw(g, pins = 2) {
       shape.draw(g, pins);
-      plugEnd(g);
+      // a battery cable ends in an eye under a bolt, not in a plug
+      if (shape.bare) box(g, -13, -4.5, 15, 9, FLAT.brassDark, 1.5);
+      else plugEnd(g);
     },
   });

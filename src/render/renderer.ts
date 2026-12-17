@@ -22,7 +22,7 @@ import type { Store } from "@/core/store";
 import type { HarnessDoc, HNode, Inline, Point, Rect, Segment, Selection, Viewport } from "@/core/types";
 import type { Translate } from "@/i18n";
 import { drawJunctionBoot } from "./boot";
-import { coverStyle, drawCover } from "./covers";
+import { coverLayers, coverThrough, drawCover } from "./covers";
 import { drawConnectorFinish, drawJunctionFinish, drawSpliceFinish, elbowOf } from "./finishes";
 import { drawFace, faceOf } from "./faces";
 import { pinsOf, symbolOf, tipOf } from "./shapes";
@@ -395,7 +395,8 @@ export class Renderer implements RendererApi {
 
       const d = `M${arms[0]!.x},${arms[0]!.y} ${fillet(arms[0]!, node, arms[1]!)}`;
       const shape = { d, fill: "none", "stroke-linecap": "round", "pointer-events": "none" };
-      const cover = attached[0]!.cover === attached[1]!.cover ? coverStyle(attached[0]!.cover) : undefined;
+      // where the covering changes the turn is in the first of them, rather than bare
+      const cover = attached[1]!.cover ? coverThrough(attached[0]!.cover) : [];
       el("path", { ...shape, stroke: palette().bundleOuter, "stroke-width": W_OUTER }, outer);
       drawCover(shape, cover, inner);
     }
@@ -437,7 +438,7 @@ export class Renderer implements RendererApi {
       { ...shape, stroke: palette().bundleOuter, "stroke-width": W_OUTER, "pointer-events": "none" },
       outer,
     );
-    drawCover({ ...shape, "pointer-events": "none" }, coverStyle(seg.cover), inner);
+    drawCover({ ...shape, "pointer-events": "none" }, coverLayers(seg.cover), inner);
     // invisible thick run: the branch stays grabbable with a fingertip too
     el(
       "path",

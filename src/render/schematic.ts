@@ -11,6 +11,7 @@
  * The model itself is rebuilt only when the document changes: routing every
  * wire costs a walk of the harness graph, and a pan must not pay for it.
  */
+import { isShielded, shieldedEnds } from "@/core/shield";
 import { colorsOf } from "@/core/colors";
 import {
   buildSchematic,
@@ -114,6 +115,8 @@ export class SchematicRenderer {
   private view = { x: 0, y: 0, k: 1 };
   private frame: number | null = null;
   private cached: Schematic | null = null;
+  /** cavities in a shielded cable, read once per draw */
+  private shielded: ReadonlySet<string> = new Set();
   /** Size of the view at the last draw, to keep the middle where it was. */
   private size = { w: 0, h: 0 };
   /** What the last fit produced, to tell a chosen view from an offered one. */
@@ -204,6 +207,7 @@ export class SchematicRenderer {
       return;
     }
 
+    this.shielded = shieldedEnds(this.store.doc);
     const lit = schematicHighlight(model, this.store.selection, this.store.doc);
     if (this.focusedWire) lit.wires.add(this.focusedWire);
     const focused = lit.wires.size > 0 || lit.boxes.size > 0;
@@ -638,15 +642,18 @@ export class SchematicRenderer {
         parent,
       );
     }
-    // a black wire on the dark sheet is outlined, or it cannot be followed
-    const halo = wireHalo(base);
+    // a black wire on the dark sheet is outlined, or it cannot be followed; one
+    // in a shielded cable runs between the two edges of its screen
+    const screened = isShielded(this.shielded, wire.fromLabel, wire.toLabel);
+    const halo = screened ? "#a9b3bf" : wireHalo(base);
     if (halo) {
       el(
         "path",
         {
           ...shape,
           stroke: halo,
-          "stroke-width": WIRE_W + 2.6,
+          "stroke-width": WIRE_W + (screened ? 4 : 2.6),
+          ...(screened ? { "stroke-dasharray": "3 2", "stroke-linecap": "butt" } : {}),
           opacity: dimmed ? 0.12 : 0.85,
           "pointer-events": "none",
         },

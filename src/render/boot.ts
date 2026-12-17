@@ -106,11 +106,12 @@ export function drawJunctionBoot(doc: HarnessDoc, node: HNode, parent: Element):
     if (miterDist <= cap) walls.push([mi.b, miter], [miter, mj.a]);
   }
 
+  const over = coverAt(doc, node);
   el(
     "polygon",
     {
       points: points.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" "),
-      fill: coverAt(doc, node)?.inner ?? palette().bundleInner,
+      fill: over?.jacket ?? over?.inner ?? palette().bundleInner,
       "pointer-events": "none",
     },
     parent,
