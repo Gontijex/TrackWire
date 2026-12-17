@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **The selection survives moving around the sheet.** Dragging empty paper to pan
+  dropped whatever was selected, and the wires followed from it vanished with it.
+  A click on empty paper still drops the selection, in both views.
+
 ## [1.4.0]
 
 ### Changed
