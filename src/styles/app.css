@@ -288,6 +288,8 @@ body {
 }
 
 .canvas__svg {
+  /* glyphs shaped once for every zoom: hinted ones are laid out again at each step */
+  text-rendering: geometricPrecision;
   position: absolute;
   inset: 0;
   width: 100%;
