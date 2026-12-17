@@ -65,6 +65,13 @@ const SETTLE_MS = 160;
 /** Box used when the document is empty. */
 const EMPTY_BOX: Rect = { x: 0, y: 0, w: 800, h: 600 };
 
+/** A table as drawn, and all that its drawing was made from. */
+interface DrawnTable {
+  g: SVGGElement;
+  colours: ReturnType<typeof palette>;
+  key: string;
+}
+
 /** A point `by` along the way from `from` towards `toward`. */
 function stepFrom(from: Point, toward: Point, by: number): Point {
   const len = dist(from, toward);
@@ -88,7 +95,10 @@ export interface RendererOptions {
  * Drawing engine. Any change to the document redraws everything: `#world` is
  * emptied and rebuilt from it, so no state can drift out of step.
  *
- * Panning and zooming are the exception, because they change nothing that is
+ * Tables are kept between draws while nothing they show has changed: they are
+ * most of the elements on a sheet, and dragging one connector touches two.
+ *
+ * Panning and zooming are the other exception, because they change nothing that is
  * drawn: only the `transform` on `#world` moves. On a harness of a hundred and
  * fifty wires, rebuilding the sheet on every wheel event was what made it stutter.
  *
@@ -113,6 +123,10 @@ export class Renderer implements RendererApi {
   private stale = true;
   /** Pending full draw once the view stops moving. */
   private settle: ReturnType<typeof setTimeout> | undefined;
+  /** Tables on the sheet, by id; emptied with the sheet when exporting. */
+  private tables = new Map<string, DrawnTable>();
+  /** The layer they are on. It never leaves the sheet: putting it back costs a full layout. */
+  private tableLayer: SVGGElement | null = null;
   /** Grid box during export; outside export the grid is unbounded. */
   private exportRect: Rect | null = null;
   /** Size of the sheet at the last draw, to keep the middle where it was. */
@@ -207,7 +221,7 @@ export class Renderer implements RendererApi {
     const exporting = this.exportRect !== null;
     const world = this.world;
 
-    world.replaceChildren();
+    for (const layer of [...world.children]) if (layer !== this.tableLayer) layer.remove();
     this.placeWorld();
 
     // The grid is a pattern defined in the document, so its colour has to be
@@ -216,14 +230,18 @@ export class Renderer implements RendererApi {
     this.svg.querySelector("#gridP path")?.setAttribute("stroke", palette().grid);
 
     const grid = this.exportRect ?? { x: -5000, y: -5000, w: 12000, h: 12000 };
-    el(
-      "rect",
-      { x: grid.x, y: grid.y, width: grid.w, height: grid.h, fill: "url(#gridP)", "pointer-events": "none" },
-      world,
-    );
+    const gGrid = el("rect", {
+      x: grid.x,
+      y: grid.y,
+      width: grid.w,
+      height: grid.h,
+      fill: "url(#gridP)",
+      "pointer-events": "none",
+    });
+    world.insertBefore(gGrid, this.tableLayer);
 
     // layer order is the visual contract: whatever comes later covers
-    const gTables = el("g", {}, world);
+    const gTables = (this.tableLayer ??= el("g", {}, world));
     const gSegOuter = el("g", {}, world);
     const gSegInner = el("g", {}, world);
     const gBoot = el("g", {}, world);
@@ -242,18 +260,45 @@ export class Renderer implements RendererApi {
     // rows conflicting with the two-ends rule are computed once per draw and
     // apply to every table involved
     const wireErrors = checkWireEnds(doc).rowsByTable;
+    const kept = this.tables;
+    this.tables = new Map();
+    let next = gTables.firstElementChild;
     for (const table of doc.tables) {
       const current = this.found?.current;
-      drawTable(
+      const errors = wireErrors.get(table.id);
+      const found = exporting ? undefined : this.found?.tables.get(table.id);
+      const currentKey = current?.startsWith(table.id + "|") ? current.slice(table.id.length + 1) : undefined;
+      const orphan = !exporting && isOrphanTable(doc, table);
+      const colours = palette();
+      const key = JSON.stringify([
         table,
-        doc.meta,
-        this.t,
-        gTables,
-        wireErrors.get(table.id),
-        exporting ? undefined : this.found?.tables.get(table.id),
-        current?.startsWith(table.id + "|") ? current.slice(table.id.length + 1) : undefined,
-        !exporting && isOrphanTable(doc, table),
-      );
+        table.kind === "title" ? doc.meta : null,
+        errors ? [...errors] : null,
+        found ? [...found] : null,
+        currentKey,
+        orphan,
+        // stands for the language: every word a table writes changes with it
+        this.t("table.noConnector"),
+      ]);
+      const drawn = kept.get(table.id);
+      let g = drawn?.key === key && drawn.colours === colours ? drawn.g : null;
+      if (!g) {
+        // the old drawing goes first, or it would push every table after it out
+        // of step with the walk and have them all put back one by one
+        if (drawn?.g === next) next = drawn.g.nextElementSibling;
+        drawn?.g.remove();
+        g = drawTable(table, doc.meta, this.t, gTables, errors, found, currentKey, orphan);
+      }
+      this.tables.set(table.id, { g, colours, key });
+      // a table already in its place is not touched, for the same reason
+      if (g === next) next = next.nextElementSibling;
+      else gTables.insertBefore(g, next);
+    }
+    // whatever the walk did not claim is an old drawing or a deleted table
+    while (next) {
+      const gone = next;
+      next = next.nextElementSibling;
+      gone.remove();
     }
     for (const seg of doc.segments) this.drawSegment(doc, seg, gSegOuter, gSegInner, gSegLabels);
     this.drawBends(doc, gSegOuter, gSegInner);

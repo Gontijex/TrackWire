@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Large drawings pan, zoom and drag more smoothly.** Moving the view no longer
+  draws the sheet again, and a table is drawn again only when something it shows
+  has changed. What is drawn, exported and printed is the same.
+
 ## [1.4.0]
 
 ### Changed

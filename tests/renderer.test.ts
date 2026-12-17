@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeDoc } from "@/core/doc";
 import { Store } from "@/core/store";
 import { t } from "@/i18n";
+import { setDrawingTheme } from "@/render/palette";
 import { Renderer } from "@/render/renderer";
 
 /** As much of an SVG element as the renderer touches. */
@@ -15,6 +16,13 @@ class FakeElement {
 
   get lastChild(): FakeElement | null {
     return this.children.at(-1) ?? null;
+  }
+  get firstElementChild(): FakeElement | null {
+    return this.children[0] ?? null;
+  }
+  get nextElementSibling(): FakeElement | null {
+    const row = this.parentNode?.children ?? [];
+    return row[row.indexOf(this) + 1] ?? null;
   }
   setAttribute(name: string, value: string): void {
     this.attrs.set(name, value);
@@ -140,5 +148,73 @@ describe("moving the view", () => {
     expect(world.children[0]).toBe(before);
     vi.advanceTimersByTime(500);
     expect(world.children[0]).not.toBe(before);
+  });
+});
+
+describe("keeping tables between draws", () => {
+  const tables = (world: FakeElement): FakeElement[] => world.children[1]!.children;
+
+  it("draws again only the table that changed", () => {
+    const { store, world, renderer } = sheet();
+    const [a, b] = tables(world);
+    store.edit((doc) => {
+      doc.tables[0]!.x += 40;
+    }, "move");
+    renderer.redrawNow();
+    expect(tables(world)[0]).not.toBe(a);
+    expect(tables(world)[1]).toBe(b);
+  });
+
+  it("leaves the others where they are, rather than putting them back", () => {
+    const { store, world, renderer } = sheet();
+    const b = tables(world)[1]!;
+    const remove = vi.spyOn(b, "remove");
+    store.edit((doc) => {
+      doc.tables[0]!.x += 40;
+    }, "move");
+    renderer.redrawNow();
+    expect(tables(world)[1]).toBe(b);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("follows the order of the document, and drops what was deleted", () => {
+    const { store, world, renderer } = sheet();
+    const [a, b] = tables(world);
+    store.edit((doc) => void doc.tables.reverse(), "reorder");
+    renderer.redrawNow();
+    expect(tables(world).map((g) => [a, b].indexOf(g))).toEqual([1, 0]);
+    store.edit((doc) => void doc.tables.shift(), "delete");
+    renderer.redrawNow();
+    expect(tables(world)).toHaveLength(1);
+    expect(tables(world)[0]).toBe(a);
+  });
+
+  it("changes colour with the theme", () => {
+    const { world, renderer } = sheet();
+    const light = tables(world)[0]!.outerHTML;
+    try {
+      setDrawingTheme("dark");
+      renderer.redrawNow();
+      expect(tables(world)[0]!.outerHTML).not.toBe(light);
+    } finally {
+      setDrawingTheme("light");
+    }
+  });
+
+  it("ends up with the drawing a sheet opened from scratch would have", () => {
+    const { store, world, renderer } = sheet();
+    store.edit((doc) => {
+      doc.tables[1]!.rows[0]![1] = "A.9";
+      doc.nodes[0]!.name = "Z";
+    }, "edit");
+    renderer.renderToString();
+    const again = new FakeElement("g");
+    new Renderer({
+      store,
+      t,
+      svg: new FakeElement("svg") as unknown as SVGSVGElement,
+      world: again as unknown as SVGGElement,
+    }).redrawNow();
+    expect(world.innerHTML).toBe(again.innerHTML);
   });
 });

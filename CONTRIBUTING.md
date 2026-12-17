@@ -36,6 +36,8 @@ never takes an empty step.
 draws onto one frame. There is no diffing: any change to `doc` ends in a full
 redraw. It is cheaper than keeping a partial update correct. Panning and zooming
 change no drawing, so `requestRedraw("view")` only moves the one already there.
+Tables are the one thing kept between draws: whatever a table shows has to be in
+the key `renderer.ts` compares, or the change will not reach the sheet.
 
 **No user-facing string outside i18n.** Use `t("key")`. A key added to
 `i18n/it.ts` has to be added to `i18n/en.ts` as well, or `tests/i18n.test.ts`

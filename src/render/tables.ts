@@ -92,7 +92,7 @@ export function drawTable(
   currentKey?: string,
   /** no connector on the sheet answers to this table */
   orphan = false,
-): void {
+): SVGGElement {
   const g = el(
     "g",
     {
@@ -105,7 +105,7 @@ export function drawTable(
   );
   if (table.kind === "title") {
     drawTitleBlock(meta, t, g);
-    return;
+    return g;
   }
 
   const widths = tableColumnWidths(table);
@@ -373,6 +373,7 @@ export function drawTable(
       g,
     );
   }
+  return g;
 }
 
 /** Conventional row indices used by the hit areas: title and headers. */
