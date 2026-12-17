@@ -67,6 +67,12 @@ interface PanState {
   sy: number;
   vx: number;
   vy: number;
+  /**
+   * Pressed on empty paper: let go of without having moved, it is a click, and
+   * a click there drops the selection. Once it moves it is only a way to look
+   * around, and what was picked has to still be picked at the other end.
+   */
+  click: boolean;
 }
 
 /** What a right click landed on, other than a wire. */
@@ -331,11 +337,13 @@ export function attachSchematicInteraction(opts: SchematicInteractionOptions): (
       return;
     }
 
-    if (ev.button === 0) {
-      store.select(null);
-      focusWire(null);
-    }
-    pan = { pointerId: ev.pointerId, sx: ev.clientX, sy: ev.clientY, ...startPan(schematic) };
+    pan = {
+      pointerId: ev.pointerId,
+      sx: ev.clientX,
+      sy: ev.clientY,
+      ...startPan(schematic),
+      click: ev.button === 0,
+    };
     svg.setPointerCapture(ev.pointerId);
   };
 
@@ -345,6 +353,12 @@ export function attachSchematicInteraction(opts: SchematicInteractionOptions): (
       return;
     }
     if (pan && pan.pointerId === ev.pointerId) {
+      if (
+        Math.abs(ev.clientX - pan.sx) >= DRAG_THRESHOLD_PX ||
+        Math.abs(ev.clientY - pan.sy) >= DRAG_THRESHOLD_PX
+      ) {
+        pan.click = false;
+      }
       schematic.setPan(pan.vx + (ev.clientX - pan.sx), pan.vy + (ev.clientY - pan.sy));
       return;
     }
@@ -378,7 +392,13 @@ export function attachSchematicInteraction(opts: SchematicInteractionOptions): (
       if (aborted) clearGhost();
       else dropWire(ev, held);
     }
-    if (pan && pan.pointerId === ev.pointerId) pan = null;
+    if (pan && pan.pointerId === ev.pointerId) {
+      if (pan.click && !aborted) {
+        store.select(null);
+        focusWire(null);
+      }
+      pan = null;
+    }
     if (drag && drag.pointerId === ev.pointerId) {
       if (drag.live) {
         if (aborted) store.cancelLive();

@@ -69,6 +69,12 @@ interface PanState {
   sy: number;
   vx: number;
   vy: number;
+  /**
+   * Pressed on empty paper: let go of without having moved, it is a click, and
+   * a click there drops the selection. Once it moves it is only a way to look
+   * around, and what was picked has to still be picked at the other end.
+   */
+  click: boolean;
 }
 
 interface PinchState {
@@ -295,7 +301,14 @@ export function attachInteraction(opts: {
     const middleOrAlt = ev.button === 1 || (ev.button === 0 && ev.altKey);
     if (middleOrAlt) {
       ev.preventDefault(); // sopprime lo scorrimento automatico del tasto centrale
-      pan = { pointerId: ev.pointerId, sx: ev.clientX, sy: ev.clientY, vx: store.view.x, vy: store.view.y };
+      pan = {
+        pointerId: ev.pointerId,
+        sx: ev.clientX,
+        sy: ev.clientY,
+        vx: store.view.x,
+        vy: store.view.y,
+        click: false,
+      };
       svg.setPointerCapture(ev.pointerId);
       return;
     }
@@ -347,8 +360,14 @@ export function attachInteraction(opts: {
 
     const target = selectionFromTarget(ev.target);
     if (!target) {
-      store.select(null);
-      pan = { pointerId: ev.pointerId, sx: ev.clientX, sy: ev.clientY, vx: store.view.x, vy: store.view.y };
+      pan = {
+        pointerId: ev.pointerId,
+        sx: ev.clientX,
+        sy: ev.clientY,
+        vx: store.view.x,
+        vy: store.view.y,
+        click: true,
+      };
       svg.setPointerCapture(ev.pointerId);
       return;
     }
@@ -444,6 +463,12 @@ export function attachInteraction(opts: {
     }
     if (pan) {
       if (ev.pointerId !== pan.pointerId) return;
+      if (
+        Math.abs(ev.clientX - pan.sx) >= DRAG_THRESHOLD_PX ||
+        Math.abs(ev.clientY - pan.sy) >= DRAG_THRESHOLD_PX
+      ) {
+        pan.click = false;
+      }
       store.setView({
         x: pan.vx + (ev.clientX - pan.sx),
         y: pan.vy + (ev.clientY - pan.sy),
@@ -464,7 +489,10 @@ export function attachInteraction(opts: {
   const endPointer = (ev: PointerEvent, aborted: boolean): void => {
     pointers.delete(ev.pointerId);
     if (pointers.size < 2) pinch = null;
-    if (pan && pan.pointerId === ev.pointerId) pan = null;
+    if (pan && pan.pointerId === ev.pointerId) {
+      if (pan.click && !aborted) store.select(null);
+      pan = null;
+    }
     if (drag && drag.pointerId === ev.pointerId) {
       if (drag.live) {
         if (aborted) store.cancelLive();
