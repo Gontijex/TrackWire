@@ -34,7 +34,8 @@ never takes an empty step.
 
 **Redrawing is complete and deferred.** `renderer.requestRedraw()` coalesces
 draws onto one frame. There is no diffing: any change to `doc` ends in a full
-redraw. It is cheaper than keeping a partial update correct.
+redraw. It is cheaper than keeping a partial update correct. Panning and zooming
+change no drawing, so `requestRedraw("view")` only moves the one already there.
 
 **No user-facing string outside i18n.** Use `t("key")`. A key added to
 `i18n/it.ts` has to be added to `i18n/en.ts` as well, or `tests/i18n.test.ts`

@@ -60,6 +60,8 @@ const MAX_ZOOM = 4;
 const FIT_ZOOM = 2;
 /** Margin around the content, in document units. */
 const CONTENT_MARGIN = 70;
+/** How long the view has to rest before the strands are drawn again for it, in ms. */
+const SETTLE_MS = 160;
 /** Box used when the document is empty. */
 const EMPTY_BOX: Rect = { x: 0, y: 0, w: 800, h: 600 };
 
@@ -83,9 +85,12 @@ export interface RendererOptions {
 }
 
 /**
- * Drawing engine. It always redraws everything: `#world` is emptied and rebuilt
- * from the document. The cost is negligible next to the complexity of a
- * differential update, and no state can drift out of step.
+ * Drawing engine. Any change to the document redraws everything: `#world` is
+ * emptied and rebuilt from it, so no state can drift out of step.
+ *
+ * Panning and zooming are the exception, because they change nothing that is
+ * drawn: only the `transform` on `#world` moves. On a harness of a hundred and
+ * fifty wires, rebuilding the sheet on every wheel event was what made it stutter.
  *
  * L'unica accortezza è temporale: i ridisegni richiesti nello stesso frame
  * are coalesced, so a drag does not pay for one draw per event.
@@ -104,6 +109,10 @@ export class Renderer implements RendererApi {
   private readonly zoomLabel: HTMLElement | null;
 
   private frame: number | null = null;
+  /** Something other than the view changed since the last full draw. */
+  private stale = true;
+  /** Pending full draw once the view stops moving. */
+  private settle: ReturnType<typeof setTimeout> | undefined;
   /** Grid box during export; outside export the grid is unbounded. */
   private exportRect: Rect | null = null;
   /** Size of the sheet at the last draw, to keep the middle where it was. */
@@ -121,11 +130,13 @@ export class Renderer implements RendererApi {
 
   /* ---------------- draw cycle ---------------- */
 
-  requestRedraw(): void {
+  requestRedraw(reason?: "view"): void {
+    if (reason !== "view") this.stale = true;
     if (this.frame !== null) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = null;
-      this.redrawNow();
+      if (this.stale) this.redrawNow();
+      else this.moveView();
     });
   }
 
@@ -134,7 +145,28 @@ export class Renderer implements RendererApi {
       cancelAnimationFrame(this.frame);
       this.frame = null;
     }
+    clearTimeout(this.settle);
     this.draw();
+    this.stale = false;
+  }
+
+  /** Brings what is already drawn to the current view. */
+  private moveView(): void {
+    this.keepCentre();
+    this.placeWorld();
+    // the strands of a selection are the one thing drawn for a given window:
+    // they leave out what is out of sight and the marks too small to read
+    if (!this.store.selection) return;
+    clearTimeout(this.settle);
+    this.settle = setTimeout(() => this.requestRedraw(), SETTLE_MS);
+  }
+
+  private placeWorld(): void {
+    const view = this.store.view;
+    this.world.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`);
+    if (this.zoomLabel) {
+      this.zoomLabel.textContent = this.t("canvas.zoom", { percent: Math.round(view.k * 100) });
+    }
   }
 
   /**
@@ -172,12 +204,11 @@ export class Renderer implements RendererApi {
     // the working view from inside it would be a side effect of saving a file
     if (this.exportRect === null) this.keepCentre();
     const doc = this.store.doc;
-    const view = this.store.view;
     const exporting = this.exportRect !== null;
     const world = this.world;
 
     world.replaceChildren();
-    world.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`);
+    this.placeWorld();
 
     // The grid is a pattern defined in the document, so its colour has to be
     // realigned with the theme, or it would stay the light one from the HTML and on
@@ -246,10 +277,6 @@ export class Renderer implements RendererApi {
     }
 
     if (!exporting) this.drawOverlays(doc, gOverlay);
-
-    if (this.zoomLabel) {
-      this.zoomLabel.textContent = this.t("canvas.zoom", { percent: Math.round(view.k * 100) });
-    }
   }
 
   /**

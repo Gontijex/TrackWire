@@ -28,8 +28,11 @@ export interface RendererApi {
   highlight: { nodes: ReadonlySet<string>; segments: ReadonlySet<string> } | null;
   /** cells Find matched, marked on the tables; null when nothing is being searched for */
   found: FoundMarks | null;
-  /** redraw deferred to the next frame: safe to call on every event */
-  requestRedraw(): void;
+  /**
+   * redraw deferred to the next frame: safe to call on every event. With "view"
+   * only the view moved, and what is already drawn is moved along with it
+   */
+  requestRedraw(reason?: "view"): void;
   /** immediate redraw: only when the result has to be read straight away */
   redrawNow(): void;
   /** box containing the whole drawing, with a margin */

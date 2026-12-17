@@ -260,9 +260,10 @@ store.setPersister((doc) => {
 let boardToFit = true;
 let schematicToFit = true;
 
-const drawViews = (): void => {
-  if (showsBoard()) renderer.requestRedraw();
-  if (showsSchematic()) schematic.requestRedraw();
+const drawViews = (reason?: "view"): void => {
+  if (showsBoard()) renderer.requestRedraw(reason);
+  // `store.view` is the sheet's: the schematic is panned on a viewport of its own
+  if (showsSchematic() && reason !== "view") schematic.requestRedraw();
 };
 
 /**
@@ -292,7 +293,7 @@ store.on("doc", ({ reason }) => {
   // the schematic is made of, and rebuilding it would route every wire in the
   // harness again on a frame that only had to move the view.
   if (reason !== "view" && reason !== "selection" && reason !== "tool") schematic.invalidate();
-  drawViews();
+  drawViews(reason === "view" ? "view" : undefined);
   // the check report goes stale the moment the drawing changes
   if (isPanelOpen(PANEL.report)) lastIssues = undefined;
 });
