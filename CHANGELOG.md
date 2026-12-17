@@ -21,6 +21,8 @@ All notable changes to this project are documented here. The format follows
   carried on from a branch end.
 - **Your own pictures as connectors.** An SVG or an image is kept inside the
   drawing, cleaned of anything that runs or calls out.
+- **Coverings that look like what they are**: glossy shrink, silver braid, wide ribbed
+  conduit, so a branch shows its covering at a glance in both themes.
 - **Coverings one over another**, such as a braid with shrink over it or only at its
   ends: press more than one, and the branch shows both.
 - **Shielded cables.** Wires of a connector can be put in a shielded cable: they are

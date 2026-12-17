@@ -22,7 +22,7 @@ import type { Store } from "@/core/store";
 import type { HarnessDoc, HNode, Inline, Point, Rect, Segment, Selection, Viewport } from "@/core/types";
 import type { Translate } from "@/i18n";
 import { drawJunctionBoot } from "./boot";
-import { coverLayers, coverThrough, drawCover } from "./covers";
+import { coverLayers, coverOutline, coverThrough, drawCover } from "./covers";
 import { drawConnectorFinish, drawJunctionFinish, drawSpliceFinish, elbowOf } from "./finishes";
 import { drawFace, faceOf } from "./faces";
 import { pinsOf, symbolOf, tipOf } from "./shapes";
@@ -397,7 +397,11 @@ export class Renderer implements RendererApi {
       const shape = { d, fill: "none", "stroke-linecap": "round", "pointer-events": "none" };
       // where the covering changes the turn is in the first of them, rather than bare
       const cover = attached[1]!.cover ? coverThrough(attached[0]!.cover) : [];
-      el("path", { ...shape, stroke: palette().bundleOuter, "stroke-width": W_OUTER }, outer);
+      el(
+        "path",
+        { ...shape, stroke: palette().bundleOuter, "stroke-width": coverOutline(cover, W_OUTER) },
+        outer,
+      );
       drawCover(shape, cover, inner);
     }
   }
@@ -435,7 +439,12 @@ export class Renderer implements RendererApi {
 
     el(
       "path",
-      { ...shape, stroke: palette().bundleOuter, "stroke-width": W_OUTER, "pointer-events": "none" },
+      {
+        ...shape,
+        stroke: palette().bundleOuter,
+        "stroke-width": coverOutline(coverLayers(seg.cover), W_OUTER),
+        "pointer-events": "none",
+      },
       outer,
     );
     drawCover({ ...shape, "pointer-events": "none" }, coverLayers(seg.cover), inner);

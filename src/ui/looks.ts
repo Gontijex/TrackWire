@@ -24,7 +24,7 @@ import { shieldTogether, unshield } from "@/core/shield";
 import type { Artwork, HarnessDoc, HNode, Table, BoxSize } from "@/core/types";
 import { drawJunctionBoot } from "@/render/boot";
 import { type ConnectorSymbol, connectorSymbol, visibleConnectorSymbols } from "@/render/connectors";
-import { COVERS, coverLayers, drawCover, toggleCover } from "@/render/covers";
+import { COVERS, coverLayers, coverOutline, drawCover, toggleCover } from "@/render/covers";
 import {
   CONNECTOR_FINISHES,
   drawConnectorFinish,
@@ -64,7 +64,11 @@ function picture(draw: Draw, view: string): SVGSVGElement {
 
 const tube = (g: SVGGElement, d: string, cover?: string): void => {
   const shape = { d, fill: "none", "stroke-linecap": "butt" };
-  el("path", { ...shape, stroke: palette().bundleOuter, "stroke-width": 9 }, g);
+  el(
+    "path",
+    { ...shape, stroke: palette().bundleOuter, "stroke-width": coverOutline(coverLayers(cover), 9) },
+    g,
+  );
   drawCover(shape, coverLayers(cover), g);
 };
 

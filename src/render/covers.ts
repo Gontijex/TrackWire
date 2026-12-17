@@ -18,7 +18,10 @@ export interface Cover {
   id: string;
   labelKey: string;
   inner: string;
-  weave?: { stroke: string; dash: string };
+  /** strokes run along the filling: a weave, ribs, a shine */
+  weave?: readonly { stroke: string; dash: string; offset?: number; width?: number }[];
+  /** thickness of its filling, when it is not the usual */
+  width?: number;
   /** outer sheath seen either side of the filling, as on a cable cut open to its screen */
   jacket?: string;
   /** only a short piece at each end of the branch */
@@ -34,20 +37,49 @@ const W_SCREEN = 3.6;
 const W_STEP = 2.6;
 
 export const COVERS: readonly Cover[] = [
-  { id: "shrink", labelKey: "cover.shrink", inner: "#2b313a" },
-  { id: "ends", labelKey: "cover.ends", inner: "#4b5563", ends: true },
-  { id: "braid", labelKey: "cover.braid", inner: "#2b313a", weave: { stroke: "#8a94a2", dash: "1.2 1.8" } },
-  { id: "loom", labelKey: "cover.loom", inner: "#20252c", weave: { stroke: "#59636f", dash: "2.6 2.6" } },
+  // glossy black, with the shine along it that tells it from a bare bundle
+  {
+    id: "shrink",
+    labelKey: "cover.shrink",
+    inner: "#16191e",
+    weave: [{ stroke: "#5b6573", dash: "", width: 1.2 }],
+  },
+  { id: "ends", labelKey: "cover.ends", inner: "#16191e", ends: true },
+  // silver weave both ways, so it reads as braid and not as a dashed line
+  {
+    id: "braid",
+    labelKey: "cover.braid",
+    inner: "#5d6b7e",
+    width: 8,
+    weave: [
+      { stroke: "#d5dde7", dash: "2 2" },
+      { stroke: "#9aa7b8", dash: "2 2", offset: 2, width: 3 },
+    ],
+  },
+  // wide and ribbed, thicker than the rest as the real one is
+  {
+    id: "loom",
+    labelKey: "cover.loom",
+    inner: "#0f1215",
+    width: 10,
+    weave: [{ stroke: "#6d7886", dash: "2.2 2.4" }],
+  },
   {
     id: "shielded",
     labelKey: "cover.shielded",
     inner: "#c3cad2",
-    weave: { stroke: "#7d8794", dash: "2 2" },
+    weave: [{ stroke: "#7d8794", dash: "2 2" }],
     jacket: "#4a5563",
   },
-  { id: "tape", labelKey: "cover.tape", inner: "#2b313a", weave: { stroke: "#6c7683", dash: "1.2 8" } },
-  { id: "glass", labelKey: "cover.glass", inner: "#e6dabb", weave: { stroke: "#b5a273", dash: "1.2 2.2" } },
-  { id: "heat", labelKey: "cover.heat", inner: "#d3d9e0", weave: { stroke: "#96a0ad", dash: "1 5" } },
+  { id: "tape", labelKey: "cover.tape", inner: "#2e333a", weave: [{ stroke: "#8b95a3", dash: "1.4 5" }] },
+  { id: "glass", labelKey: "cover.glass", inner: "#e6dabb", weave: [{ stroke: "#b5a273", dash: "1.2 2.2" }] },
+  {
+    id: "heat",
+    labelKey: "cover.heat",
+    inner: "#d3d9e0",
+    width: 9,
+    weave: [{ stroke: "#96a0ad", dash: "1 5" }],
+  },
 ];
 
 /** The coverings of a branch from the inside out; names not known are passed over. */
@@ -65,6 +97,10 @@ export function toggleCover(value: string | undefined, id: string): string | und
     : [...layers, id].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   return next.join("+") || undefined;
 }
+
+/** Outline of a bundle, wider round a covering that is thicker than the usual. */
+export const coverOutline = (layers: readonly Cover[], usual: number): number =>
+  Math.max(usual, ...layers.filter((c) => !c.ends).map((c) => (c.width ?? 0) + 2));
 
 /** What is there away from the ends of a branch: where it meets another, or bends at a node. */
 export const coverThrough = (value: string | undefined): Cover[] => coverLayers(value).filter((c) => !c.ends);
@@ -91,15 +127,19 @@ export function drawCover(shape: Attrs, layers: readonly Cover[], parent: Elemen
 
   const through = layers.filter((c) => !c.ends);
   if (!through.length) stroke(palette().bundleInner, W_BARE);
-  let width = W_COVERED;
+  let width = Math.max(...through.map((c) => c.width ?? W_COVERED), W_COVERED);
   for (const cover of [...through].reverse()) {
     if (cover.jacket) {
       stroke(cover.jacket, width);
       width = Math.min(width, W_SCREEN);
     }
     stroke(cover.inner, width);
-    if (cover.weave)
-      stroke(cover.weave.stroke, width, { "stroke-linecap": "butt", "stroke-dasharray": cover.weave.dash });
+    for (const w of cover.weave ?? [])
+      stroke(w.stroke, w.width ?? width, {
+        "stroke-linecap": "butt",
+        ...(w.dash ? { "stroke-dasharray": w.dash } : {}),
+        ...(w.offset ? { "stroke-dashoffset": w.offset } : {}),
+      });
     width = Math.max(1.4, width - W_STEP);
   }
   // a share of the branch rather than a length: the path says how long it is by itself
