@@ -13,7 +13,7 @@ All notable changes to this project are documented here. The format follows
   metal), finishes for breakouts and splices, and coverings for branches. It
   replaces the _Drawn as_ list.
 - **Parts of a programmable injection**: coils, injectors, sensors, idle valves,
-  fan, starter and more, thirty-four of them, each with the pinout of its wiring
+  fan, starter and more, forty-four of them, each with the pinout of its wiring
   guide. Picked with nothing selected, a part is placed with its cavity table made.
 - **The face of a connector**, with each cavity in the colour of its wire, made from
   the cavity table; in one, two or three rows or round, and on the sheet if wanted.
@@ -28,7 +28,10 @@ All notable changes to this project are documented here. The format follows
   a branch can be covered as one.
 - **Boots can be left off** with a switch, on one connector or on all of them, and come
   back as they were.
-- **Battery clamps** and **throttle bodies**, by cable or electronic, among the parts.
+- **Battery clamps** and **throttle bodies**, by cable or electronic, among the parts,
+  with LSU 4.2 and narrowband sensors, VVT, VTEC and nitrous solenoids, ABS wheel
+  sensors and a traction control knob, in a new Chassis and extras shelf.
+- **A ground symbol**: an eye with the earth sign, for where a cable is bolted down.
 - **Size of the connectors**, one setting for the whole drawing.
 
 ### Changed

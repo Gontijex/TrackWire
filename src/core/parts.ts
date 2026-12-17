@@ -37,7 +37,7 @@ export type PinRole =
   | "signal1"
   | "signal2";
 
-export type PartGroup = "ignition" | "injection" | "sensors" | "actuators";
+export type PartGroup = "ignition" | "injection" | "sensors" | "actuators" | "chassis";
 
 export interface Part {
   /** also the id of the symbol it is drawn with */
@@ -312,6 +312,27 @@ export const PARTS: readonly Part[] = [
     ],
     { codes: "LSU 4.9", from: "Bosch" },
   ),
+  // the same five leads as the 4.9, on other pins: copying one onto the other
+  // puts the heater on the pump cell
+  part(
+    "lambda-42",
+    "sensors",
+    [
+      ["1", "pumpCurrent"],
+      ["2", "nernst"],
+      ["3", "virtualGround"],
+      ["4", "heaterNeg"],
+      ["5", "heaterPos"],
+      ["6", "trim"],
+    ],
+    { codes: "LSU 4.2 · 0 258 007", from: "Bosch" },
+  ),
+  part("lambda-narrow", "sensors", [
+    ["S", "signal"],
+    ["S-", "signalNeg"],
+    ["H+", "heaterPos"],
+    ["H-", "heaterNeg"],
+  ]),
   part(
     "speed",
     "sensors",
@@ -362,6 +383,33 @@ export const PARTS: readonly Part[] = [
     ["S1", "signal1"],
     ["S2", "signal2"],
   ]),
+  part("vvt", "actuators", [
+    ["1", "v12"],
+    ["2", "command"],
+  ]),
+  part("vtec", "actuators", [["1", "command"]]),
+  part("vtec-switch", "sensors", [["1", "signal"]]),
+  part("solenoid", "actuators", [
+    ["1", "v12"],
+    ["2", "command"],
+  ]),
+  part("nitrous", "chassis", [
+    ["+", "positive"],
+    ["-", "negative"],
+  ]),
+  part("abs-vr", "chassis", [
+    ["1", "signal"],
+    ["2", "signalNeg"],
+  ]),
+  part("abs-active", "chassis", [
+    ["1", "v12"],
+    ["2", "signal"],
+  ]),
+  part("traction", "chassis", [
+    ["5V", "v5"],
+    ["S", "signal"],
+    ["GND", "sensorNeg"],
+  ]),
   part("battery-pos", "actuators", [["+", "positive"]]),
   part("battery-neg", "actuators", [["-", "negative"]]),
   part("starter", "actuators", [
@@ -379,6 +427,6 @@ export const PARTS: readonly Part[] = [
   ]),
 ];
 
-export const PART_GROUPS: readonly PartGroup[] = ["ignition", "injection", "sensors", "actuators"];
+export const PART_GROUPS: readonly PartGroup[] = ["ignition", "injection", "sensors", "actuators", "chassis"];
 
 export const partOf = (style: string | undefined): Part | undefined => PARTS.find((p) => p.id === style);

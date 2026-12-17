@@ -204,6 +204,22 @@ const SHAPES: Shape[] = [
     },
   },
   {
+    // the earth sign everyone reads, on the eye that is bolted down
+    id: "ground",
+    role: "termination",
+    tip: 64,
+    draw(g) {
+      path(g, "M-16,-4 L-22,-9 A10.5,10.5 0 1 0 -22,9 L-16,4 Z", FLAT.brass);
+      box(g, -18, -5.5, 20, 11, FLAT.brassDark, 2);
+      dot(g, -28, 0, 5, FLAT.hole);
+      // along the cable, past the eye: upright whenever the cable comes from above
+      stripe(g, -38, 0, -50, 0, FLAT.ink, 2.6);
+      stripe(g, -50, -14, -50, 14, FLAT.ink, 3);
+      stripe(g, -56, -9, -56, 9, FLAT.ink, 3);
+      stripe(g, -62, -4, -62, 4, FLAT.ink, 3);
+    },
+  },
+  {
     id: "lug",
     role: "termination",
     tip: 40,

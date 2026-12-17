@@ -114,6 +114,25 @@ const clamp = (g: SVGGElement, grip: string, gripDark: string, plus: boolean): v
   if (plus) stripe(g, -26, -4, -26, 4, FLAT.brassDark, 2);
 };
 
+/** A solenoid: a can with its coil showing, the plug on one end and the valve on the other. */
+const solenoid = (g: SVGGElement, can: string, band: string, valve: string): void => {
+  box(g, -30, -8, 14, 16, FLAT.slate, 2);
+  box(g, -58, -13, 30, 26, can, 5);
+  for (const x of [-52, -46, -40]) stripe(g, x, -13, x, 13, band, 2);
+  box(g, -70, -7, 13, 14, valve, 2);
+  box(g, -76, -3.5, 7, 7, FLAT.steel, 1);
+};
+
+/** A wheel sensor: a flat body with a fixing ear, and the pole that faces the tone ring. */
+const wheel = (g: SVGGElement, tip: string): void => {
+  box(g, -34, -7, 18, 14, FLAT.slate, 3);
+  box(g, -46, -12, 13, 24, FLAT.ink, 4);
+  path(g, "M-44,-12 L-36,-24 A5,5 0 0 1 -28,-20 L-34,-12 Z", FLAT.ash);
+  dot(g, -33, -20, 2, FLAT.hole);
+  box(g, -66, -5, 21, 10, FLAT.ink, 2);
+  box(g, -70, -4, 5, 8, tip, 1.5);
+};
+
 const threaded = (g: SVGGElement, body: string, dark: string): void => {
   box(g, -30, -8, 14, 16, FLAT.slate);
   box(g, -38, -12, 9, 24, body, 1.5);
@@ -215,6 +234,62 @@ const SHAPES: Record<string, { tip: number; half?: number; bare?: boolean; draw:
   },
   "battery-pos": { tip: 74, half: 35, bare: true, draw: (g) => clamp(g, FLAT.red, FLAT.redDark, true) },
   "battery-neg": { tip: 74, half: 35, bare: true, draw: (g) => clamp(g, FLAT.ink, FLAT.hole, false) },
+  "lambda-42": {
+    tip: 74,
+    draw(g) {
+      box(g, -36, -7, 20, 14, FLAT.ash);
+      box(g, -45, -13, 10, 26, FLAT.brass, 1.5);
+      stripe(g, -40, -13, -40, 13, FLAT.brassDark, 1.6);
+      box(g, -55, -9, 10, 18, FLAT.ash, 1);
+      box(g, -73, -6.5, 18, 13, FLAT.pale, 3);
+      for (const x of [-68, -62]) for (const y of [-2.6, 2.6]) dot(g, x, y, 1.5, FLAT.slate);
+    },
+  },
+  "lambda-narrow": {
+    tip: 70,
+    draw(g) {
+      box(g, -34, -6, 18, 12, FLAT.slate);
+      box(g, -43, -12, 10, 24, FLAT.ash, 1.5);
+      stripe(g, -38, -12, -38, 12, FLAT.steel, 1.6);
+      box(g, -53, -8, 10, 16, FLAT.ash, 1);
+      box(g, -69, -5.5, 17, 11, FLAT.ash, 2.5);
+      for (const x of [-64, -59]) stripe(g, x, -5.5, x, 5.5, FLAT.steel, 1.4);
+    },
+  },
+  vvt: { tip: 78, draw: (g) => solenoid(g, FLAT.ink, FLAT.slate, FLAT.brass) },
+  vtec: { tip: 78, draw: (g) => solenoid(g, FLAT.slate, FLAT.ink, FLAT.pale) },
+  "vtec-switch": { tip: 63, draw: (g) => threaded(g, FLAT.steel, FLAT.slate) },
+  solenoid: { tip: 78, draw: (g) => solenoid(g, FLAT.ash, FLAT.steel, FLAT.steel) },
+  nitrous: {
+    tip: 84,
+    half: 24,
+    draw(g) {
+      box(g, -30, -8, 14, 16, FLAT.slate, 2);
+      box(g, -58, -15, 30, 30, FLAT.ink, 5);
+      for (const x of [-52, -46, -40]) stripe(g, x, -15, x, 15, FLAT.slate, 2);
+      box(g, -74, -22, 18, 44, FLAT.pale, 3);
+      box(g, -71, -26, 12, 5, FLAT.blue, 1.5);
+      box(g, -71, 21, 12, 5, FLAT.blue, 1.5);
+      box(g, -84, -5, 11, 10, FLAT.blue, 1.5);
+    },
+  },
+  "abs-vr": { tip: 70, draw: (g) => wheel(g, FLAT.ink) },
+  "abs-active": { tip: 70, draw: (g) => wheel(g, FLAT.blue) },
+  traction: {
+    tip: 70,
+    half: 22,
+    draw(g) {
+      box(g, -34, -10, 18, 20, FLAT.slate, 3);
+      box(g, -42, -18, 10, 36, FLAT.steel, 2);
+      dot(g, -56, 0, 15, FLAT.ink);
+      dot(g, -56, 0, 11, FLAT.slate);
+      stripe(g, -56, 0, -64, -7, FLAT.amber, 3);
+      for (let i = 0; i < 5; i++) {
+        const a = Math.PI * (0.9 + i * 0.3);
+        dot(g, -56 + Math.cos(a) * 18.5, Math.sin(a) * 18.5, 1.4, FLAT.ash);
+      }
+    },
+  },
   map: {
     tip: 64,
     draw(g) {
