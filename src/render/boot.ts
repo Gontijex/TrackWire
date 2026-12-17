@@ -2,6 +2,7 @@ import { branchDirection, segmentPath, segmentsOf } from "@/core/doc";
 import { dist, polylineLength } from "@/core/geometry";
 import type { HarnessDoc, HNode, Point } from "@/core/types";
 import { el } from "./svg";
+import { coverAt } from "./covers";
 import { palette } from "./palette";
 
 /**
@@ -18,9 +19,10 @@ const HALF = 4.5;
 /** Past this angle (~150°) two lone tubes are effectively in line, so no boot. */
 const FLAT = 2.62;
 
-interface Direction {
+export interface Direction {
   ux: number;
   uy: number;
+  /** how far it runs before it turns */
   len: number;
   ang: number;
 }
@@ -34,10 +36,9 @@ interface Mouth {
   b: Point;
 }
 
-export function drawJunctionBoot(doc: HarnessDoc, node: HNode, parent: Element): void {
+/** The tubes meeting at a node, in order round it. */
+export function armsAt(doc: HarnessDoc, node: HNode): Direction[] {
   const segments = segmentsOf(doc, node.id);
-  if (segments.length < 2) return;
-
   const dirs: Direction[] = [];
   for (const s of segments) {
     // The way the cable leaves, not the way its far end lies. On a branch that
@@ -54,8 +55,12 @@ export function drawJunctionBoot(doc: HarnessDoc, node: HNode, parent: Element):
     if (len < 1e-6) continue;
     dirs.push({ ux: dir.x, uy: dir.y, len, ang: Math.atan2(dir.y, dir.x) });
   }
+  return dirs.sort((p, q) => p.ang - q.ang);
+}
+
+export function drawJunctionBoot(doc: HarnessDoc, node: HNode, parent: Element): void {
+  const dirs = armsAt(doc, node);
   if (dirs.length < 2) return;
-  dirs.sort((p, q) => p.ang - q.ang);
 
   if (dirs.length === 2) {
     const first = dirs[0]!;
@@ -105,7 +110,7 @@ export function drawJunctionBoot(doc: HarnessDoc, node: HNode, parent: Element):
     "polygon",
     {
       points: points.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" "),
-      fill: palette().bundleInner,
+      fill: coverAt(doc, node)?.inner ?? palette().bundleInner,
       "pointer-events": "none",
     },
     parent,

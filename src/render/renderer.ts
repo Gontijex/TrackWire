@@ -22,7 +22,9 @@ import type { Store } from "@/core/store";
 import type { HarnessDoc, HNode, Inline, Point, Rect, Segment, Selection, Viewport } from "@/core/types";
 import type { Translate } from "@/i18n";
 import { drawJunctionBoot } from "./boot";
-import { connectorSymbol } from "./connectors";
+import { coverStyle, drawCover } from "./covers";
+import { drawConnectorFinish, drawJunctionFinish, drawSpliceFinish, elbowOf } from "./finishes";
+import { pinsOf, symbolOf, tipOf } from "./shapes";
 import { drawTable, tableSize } from "./tables";
 import type { FoundMarks } from "./tables";
 import { checkWireEnds } from "@/core/wireends";
@@ -35,7 +37,6 @@ import type { Sight } from "./wires";
 
 /** Thicknesses of the branch double line and of the transparent hit area. */
 const W_OUTER = 9;
-const W_INNER = 5.5;
 const W_HIT = 16;
 /** Radius of the invisible circle that makes a junction grabbable. */
 const NODE_HIT_R = 11;
@@ -303,7 +304,8 @@ export class Renderer implements RendererApi {
     for (const seg of doc.segments) this.drawSegment(doc, seg, gSegOuter, gSegInner, gSegLabels);
     this.drawBends(doc, gSegOuter, gSegInner);
     if (!exporting) drawWirePreview(doc, this.store.selection, gStrands, this.sight());
-    for (const node of doc.nodes) drawJunctionBoot(doc, node, gBoot);
+    for (const node of doc.nodes)
+      if (!drawJunctionFinish(doc, node, gBoot)) drawJunctionBoot(doc, node, gBoot);
     for (const node of doc.nodes) {
       if (node.kind !== "connector") this.drawJunction(doc, node, gJunctions);
     }
@@ -318,7 +320,7 @@ export class Renderer implements RendererApi {
     const picked = this.store.selection;
     if (!exporting && picked?.type === "node") {
       const node = findNode(doc, picked.id);
-      if (node?.kind === "connector") this.drawFacingPicker(node, gConnectors);
+      if (node?.kind === "connector") this.drawFacingPicker(doc, node, gConnectors);
     }
 
     if (!exporting) this.drawOverlays(doc, gOverlay);
@@ -333,7 +335,9 @@ export class Renderer implements RendererApi {
    * worth measuring the window for.
    */
   private sight(): Sight {
-    const box = this.svg.getBoundingClientRect();
+    // the size read when the draw began: asking for it here, with the sheet half
+    // rebuilt, would have the browser lay it all out once more
+    const box = { width: this.size.w, height: this.size.h };
     const view = this.store.view;
     const k = view.k || 1;
     return {
@@ -390,8 +394,9 @@ export class Renderer implements RendererApi {
 
       const d = `M${arms[0]!.x},${arms[0]!.y} ${fillet(arms[0]!, node, arms[1]!)}`;
       const shape = { d, fill: "none", "stroke-linecap": "round", "pointer-events": "none" };
+      const cover = attached[0]!.cover === attached[1]!.cover ? coverStyle(attached[0]!.cover) : undefined;
       el("path", { ...shape, stroke: palette().bundleOuter, "stroke-width": W_OUTER }, outer);
-      el("path", { ...shape, stroke: palette().bundleInner, "stroke-width": W_INNER }, inner);
+      drawCover(shape, cover, inner);
     }
   }
 
@@ -431,11 +436,7 @@ export class Renderer implements RendererApi {
       { ...shape, stroke: palette().bundleOuter, "stroke-width": W_OUTER, "pointer-events": "none" },
       outer,
     );
-    el(
-      "path",
-      { ...shape, stroke: palette().bundleInner, "stroke-width": W_INNER, "pointer-events": "none" },
-      inner,
-    );
+    drawCover({ ...shape, "pointer-events": "none" }, coverStyle(seg.cover), inner);
     // invisible thick run: the branch stays grabbable with a fingertip too
     el(
       "path",
@@ -576,6 +577,11 @@ export class Renderer implements RendererApi {
    * been asked the question gets.
    */
   private attachAngle(doc: HarnessDoc, node: HNode): number {
+    return this.cableAngle(doc, node) + elbowOf(node);
+  }
+
+  /** The way the cable comes, which an elbow boot turns away from. */
+  private cableAngle(doc: HarnessDoc, node: HNode): number {
     if (node.facing) {
       const away = facingVector(node.facing);
       return Math.atan2(-away.y, -away.x);
@@ -594,8 +600,8 @@ export class Renderer implements RendererApi {
    * while it is the one selected, so nothing is added to what is on show the
    * rest of the time.
    */
-  private drawFacingPicker(node: HNode, parent: SVGGElement): void {
-    const reach = (connectorSymbol(node.style)?.tip ?? 40) + FACE_PICK_OUT;
+  private drawFacingPicker(doc: HarnessDoc, node: HNode, parent: SVGGElement): void {
+    const reach = tipOf(doc, node) + FACE_PICK_OUT;
     for (const facing of FACINGS) {
       const away = facingVector(facing);
       const cx = node.x + away.x * reach;
@@ -672,7 +678,7 @@ export class Renderer implements RendererApi {
       const mouth = (n: HNode): { at: Point; away: Point } => {
         const angle = this.attachAngle(doc, n) + Math.PI; // away from the bundle
         const away = { x: Math.cos(angle), y: Math.sin(angle) };
-        const nose = (connectorSymbol(n.style)?.tip ?? 40) + JOINT_GAP;
+        const nose = tipOf(doc, n) + JOINT_GAP;
         return { at: { x: n.x + away.x * nose, y: n.y + away.y * nose }, away };
       };
 
@@ -723,9 +729,23 @@ export class Renderer implements RendererApi {
     }
   }
 
+  /** Box of a node: of a connector its whole body, which lies to one side of its point. */
+  private nodeBox(doc: HarnessDoc, node: HNode): Rect {
+    if (node.kind !== "connector") return { x: node.x - 30, y: node.y - 24, w: 60, h: 48 };
+    const angle = this.attachAngle(doc, node) + Math.PI;
+    const tip = tipOf(doc, node);
+    const half = 20 * (doc.symbolScale ?? 1);
+    const nose = { x: node.x + Math.cos(angle) * tip, y: node.y + Math.sin(angle) * tip };
+    const wide = Math.abs(Math.sin(angle)) * half + 8;
+    const high = Math.abs(Math.cos(angle)) * half + 8;
+    const x = Math.min(node.x, nose.x) - wide;
+    const y = Math.min(node.y, nose.y) - high;
+    return { x, y, w: Math.max(node.x, nose.x) + wide - x, h: Math.max(node.y, nose.y) + high - y };
+  }
+
   private drawConnector(doc: HarnessDoc, node: HNode, parent: SVGGElement): void {
     const angle = this.attachAngle(doc, node);
-    const symbol = connectorSymbol(node.style) ?? connectorSymbol("plug");
+    const symbol = symbolOf(doc, node);
 
     const g = el(
       "g",
@@ -738,8 +758,13 @@ export class Renderer implements RendererApi {
       parent,
     );
     // the symbol is drawn with the wire entering from the right, so rotating the group is enough
-    const rotated = el("g", { transform: `rotate(${(angle * 180) / Math.PI})` }, g);
-    symbol?.draw(rotated);
+    const rotated = el(
+      "g",
+      { transform: `rotate(${(angle * 180) / Math.PI}) scale(${doc.symbolScale ?? 1})` },
+      g,
+    );
+    if (!drawSpliceFinish(node, rotated)) symbol?.draw(rotated, pinsOf(doc, node));
+    drawConnectorFinish(node, rotated, this.cableAngle(doc, node) - angle);
 
     const label = [node.name, node.refs].filter(Boolean).join(" ");
     if (!label) return;
@@ -750,7 +775,7 @@ export class Renderer implements RendererApi {
     // it goes over the body instead, and always upwards whichever way the
     // connector faces, so a pair reads as a pair rather than as two names with
     // a line drawn through them.
-    const tip = symbol?.tip ?? 40;
+    const tip = tipOf(doc, node);
     const busy = mateOf(doc, node.id) || this.store.isSelected({ type: "node", id: node.id });
     const at = busy
       ? { x: node.x - Math.cos(angle) * tip * 0.4, y: node.y - Math.sin(angle) * tip * 0.4 - LABEL_LIFT }
@@ -767,6 +792,9 @@ export class Renderer implements RendererApi {
         "font-size": 12.5,
         "font-weight": 600,
         fill: palette().text,
+        // over the body the name needs paper round it: bodies come in black too
+        ...(busy ? { stroke: palette().paper, "stroke-width": 4, "paint-order": "stroke" } : {}),
+        "stroke-linejoin": "round",
         "text-anchor": "middle",
         "data-ent": "node",
         "data-id": node.id,
@@ -817,7 +845,7 @@ export class Renderer implements RendererApi {
         "font-size": 10.5,
         "font-weight": 600,
         "text-anchor": "middle",
-        fill: isLightColor(fill) ? "#222" : palette().bundleInner,
+        fill: isLightColor(fill) ? "#222" : "#ffffff",
       },
       g,
     );
@@ -996,7 +1024,7 @@ export class Renderer implements RendererApi {
     if (sel.type === "table") {
       const table = findTable(doc, sel.id);
       const node = table ? nodeForTable(doc, table) : undefined;
-      return node ? nodeBox(node) : null;
+      return node ? this.nodeBox(doc, node) : null;
     }
     return null;
   }
@@ -1014,7 +1042,7 @@ export class Renderer implements RendererApi {
     const doc = this.store.doc;
     if (selection.type === "node") {
       const node = findNode(doc, selection.id);
-      return node ? nodeBox(node) : null;
+      return node ? this.nodeBox(doc, node) : null;
     }
     if (selection.type === "segment") {
       const seg = findSegment(doc, selection.id);
@@ -1199,8 +1227,3 @@ export class Renderer implements RendererApi {
 /** Two views that are the same to the pixel, which is what "untouched" means. */
 export const sameView = (a: Viewport, b: Viewport): boolean =>
   Math.abs(a.k - b.k) < 1e-6 && Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5;
-
-/** Selection box of a node, taking in both symbol and label. */
-function nodeBox(node: HNode): Rect {
-  return { x: node.x - 30, y: node.y - 24, w: 60, h: 48 };
-}

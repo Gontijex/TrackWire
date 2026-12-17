@@ -6,8 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Looks.** A gallery, from the bar or the right-click menu, of how things are
+  drawn: fourteen connector bodies, boots (straight, 90°, ribbed, heat-shrink,
+  metal), finishes for breakouts and splices, and coverings for branches. It
+  replaces the _Drawn as_ list.
+- **Ready-made breakouts** in Y, T, 3, 4 and 5 ways, placed on their own or
+  carried on from a branch end.
+- **Your own pictures as connectors.** An SVG or an image is kept inside the
+  drawing, cleaned of anything that runs or calls out.
+- **Size of the connectors**, one setting for the whole drawing.
+
 ### Changed
 
+- **TrackWire**: a name, a mark and navy and amber colours of its own. Amber is for
+  the interface only, so it is never taken for a wire or for an error.
 - **Large drawings pan, zoom and drag more smoothly.** Moving the view no longer
   draws the sheet again, and a table is drawn again only when something it shows
   has changed. What is drawn, exported and printed is the same.

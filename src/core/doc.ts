@@ -1,5 +1,5 @@
 import { DOC_VERSION } from "./types";
-import type { DocMeta, HarnessDoc, HNode, Inline, Point, Segment, Table } from "./types";
+import type { Artwork, DocMeta, HarnessDoc, HNode, Inline, Point, Segment, Table } from "./types";
 import { CATALOG_KINDS, catalogWidth, syncCatalogs } from "./catalog";
 import { normalizeDefaults } from "./defaults";
 import { normalizeExemptColors } from "./exempt";
@@ -76,6 +76,10 @@ export function normalizeDoc(input: unknown): HarnessDoc {
   if (defaults) doc.defaults = defaults;
   const exemptColors = normalizeExemptColors(raw.exemptColors);
   if (exemptColors) doc.exemptColors = exemptColors;
+  const scale = num(raw.symbolScale, 1);
+  if (scale !== 1) doc.symbolScale = clamp(scale, SYMBOL_SCALE.min, SYMBOL_SCALE.max);
+  const art = normalizeArt(raw.art);
+  if (art.length) doc.art = art;
 
   const meta = (typeof raw.meta === "object" && raw.meta !== null ? raw.meta : {}) as Partial<DocMeta>;
   doc.meta = {
@@ -107,6 +111,7 @@ export function normalizeDoc(input: unknown): HarnessDoc {
     const mate = str(src.mate);
     if (mate && mate !== id) node.mate = mate;
     if ((FACINGS as readonly string[]).includes(str(src.facing))) node.facing = src.facing;
+    if (str(src.finish)) node.finish = str(src.finish);
     doc.nodes.push(node);
   }
   normalizeMates(doc);
@@ -135,6 +140,7 @@ export function normalizeDoc(input: unknown): HarnessDoc {
       .map((p) => ({ x: num((p as Partial<Point>).x), y: num((p as Partial<Point>).y) }));
     if (bends.length) segment.points = bends;
     if (src.flip === true) segment.flip = true;
+    if (str(src.cover)) segment.cover = str(src.cover);
     doc.segments.push(segment);
   }
 
@@ -213,6 +219,40 @@ export function normalizeDoc(input: unknown): HarnessDoc {
 
 function asArray(v: unknown): unknown[] {
   return Array.isArray(v) ? v : [];
+}
+
+export const SYMBOL_SCALE = { min: 1, max: 2.5 } as const;
+
+/** Longest picture kept, as text: undo copies the whole drawing at every step. */
+export const ART_LIMIT = 300_000;
+const ART_SRC = /^data:image\/(?:svg\+xml|png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+/**
+ * The pictures a drawing carries. Only a picture held in the file itself is
+ * kept: an address on the network would tell somebody else's server every time
+ * the drawing is opened, and would be missing whenever there is no network.
+ */
+function normalizeArt(raw: unknown): Artwork[] {
+  const out: Artwork[] = [];
+  for (const a of asArray(raw)) {
+    const src = (typeof a === "object" && a !== null ? a : {}) as Partial<Artwork>;
+    const id = str(src.id);
+    const data = str(src.src);
+    const w = num(src.w);
+    const h = num(src.h);
+    if (!id || out.some((o) => o.id === id) || w <= 0 || h <= 0) continue;
+    if (data.length > ART_LIMIT || !ART_SRC.test(data)) continue;
+    out.push({
+      id,
+      name: str(src.name),
+      src: data,
+      w,
+      h,
+      size: clamp(num(src.size, 44), 12, 160),
+      turn: ((Math.round(num(src.turn)) % 4) + 4) % 4,
+    });
+  }
+  return out;
 }
 
 /** The symbol of each catalogue entry, with anything that is not a name and a symbol id left out. */
@@ -883,6 +923,7 @@ export function splitSegment(doc: HarnessDoc, seg: Segment, t: number): HNode | 
 
   const tail: Segment = { id: uid("s"), a: mid.id, b: seg.b, len: "", refs: "" };
   if (after.length) tail.points = after;
+  if (seg.cover) tail.cover = seg.cover;
   doc.segments.push(tail);
 
   // labels past the cut point move to the new stretch

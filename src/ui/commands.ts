@@ -37,6 +37,7 @@ import { deleteCatalogFlow, insertCatalog, startingCatalogs } from "@/ui/catalog
 import { insertTable, viewCenter } from "@/ui/insert";
 import { openFind } from "@/ui/find";
 import { openDefaults } from "@/ui/defaults";
+import { openLooks } from "@/ui/looks";
 import { openCommandPalette } from "@/ui/palette";
 import { separateOverlaps, widenTables } from "@/ui/separate";
 import { cycleViewMode, setViewMode, showsBoard, showsSchematic } from "@/ui/viewmode";
@@ -493,6 +494,11 @@ export function registerBuiltinCommands(app: AppContext): void {
       titleKey: "cmd.branch",
       shortcut: "B",
       run: (a) => a.store.setTool("branch"),
+    },
+    {
+      id: "view.looks",
+      titleKey: "cmd.looks",
+      run: (a) => openLooks(a),
     },
     // The view commands act on what is on screen. Side by side they act on
     // both: pressing "fit" with two views open and having one of them ignore it

@@ -19,6 +19,7 @@ import { getLocale, localeName, locales, setLocale } from "@/i18n";
 import type { Locale } from "@/i18n";
 import { closeMenu, openMenu } from "@/ui/menu";
 import type { MenuItem } from "@/ui/menu";
+import { el, SVGNS } from "@/render/svg";
 import { icon } from "@/ui/icons";
 import { THEMES, getTheme, setTheme } from "@/ui/theme";
 import type { Theme } from "@/ui/theme";
@@ -104,7 +105,7 @@ function brand(name: string, tagline: string): HTMLElement {
   box.className = "brand";
   const mark = document.createElement("span");
   mark.className = "brand__mark";
-  mark.appendChild(icon("wire", 17));
+  mark.appendChild(logo());
   const text = document.createElement("div");
   text.className = "brand__text";
   const title = document.createElement("span");
@@ -117,6 +118,18 @@ function brand(name: string, tagline: string): HTMLElement {
   box.append(mark, text);
   box.dataset["tip"] = `${name} · ${tagline}`;
   return box;
+}
+
+/** One run in, stepping down past another: two wires told apart, in two strokes. */
+function logo(): SVGSVGElement {
+  const mark = el("g");
+  el("path", { d: "M2 6h7l6 12h7", fill: "none", stroke: "currentColor", "stroke-width": 3 }, mark);
+  el("path", { d: "M2 12h5M17 12h5", fill: "none", stroke: "#ffffff", "stroke-width": 2 }, mark);
+  const svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.append(mark);
+  return svg;
 }
 
 /** True while the bar is a drawer rather than a row. */
@@ -418,11 +431,9 @@ export function renderTopbar(app: AppContext, host: HTMLElement): void {
   });
 
   const defaultsButton = button({
-    label: t("topbar.defaults"),
     iconName: "sliders",
     tip: t("topbar.defaults.tip"),
     onClick: run(app, "doc.defaults"),
-    collapsible: true,
   });
 
   nav.append(
@@ -441,6 +452,13 @@ export function renderTopbar(app: AppContext, host: HTMLElement): void {
         iconName: "branch",
         tip: `${t("topbar.branch")} (B)`,
         onClick: run(app, "tool.branch"),
+        collapsible: true,
+      }),
+      button({
+        label: t("topbar.looks"),
+        iconName: "looks",
+        tip: t("topbar.looks.tip"),
+        onClick: run(app, "view.looks"),
         collapsible: true,
       }),
       unitButton,

@@ -1,0 +1,454 @@
+import type { AppContext } from "@/app/context";
+import { BREAKOUTS, placeBreakout } from "@/core/breakout";
+import { namesATermination } from "@/core/catalog";
+import {
+  ART_LIMIT,
+  emptyDoc,
+  findNode,
+  findSegment,
+  isTerminalNode,
+  nodeDegree,
+  SYMBOL_SCALE,
+  tableForNode,
+} from "@/core/doc";
+import { uid } from "@/core/ids";
+import type { Artwork, HarnessDoc, HNode } from "@/core/types";
+import { drawJunctionBoot } from "@/render/boot";
+import { type ConnectorSymbol, visibleConnectorSymbols } from "@/render/connectors";
+import { COVERS, coverStyle, drawCover } from "@/render/covers";
+import {
+  CONNECTOR_FINISHES,
+  drawConnectorFinish,
+  drawJunctionFinish,
+  drawSpliceFinish,
+  elbowOf,
+  JUNCTION_FINISHES,
+  SPLICE_FINISHES,
+} from "@/render/finishes";
+import { palette } from "@/render/palette";
+import { artStyle, artSymbol, symbolOf } from "@/render/shapes";
+import { el, SVGNS } from "@/render/svg";
+import { viewCenter } from "./insert";
+import { isPanelOpen, openPanel, refreshPanels } from "./panel";
+
+/**
+ * The gallery: how the thing selected is drawn, chosen by looking.
+ *
+ * A panel and not a menu, because the choice is made by comparing: it stays
+ * open while one thing after another is picked on the sheet, and what it offers
+ * follows the selection.
+ */
+const PANEL_ID = "looks";
+
+/* ---------------- small pictures ---------------- */
+
+type Draw = (g: SVGGElement) => void;
+
+function picture(draw: Draw, view: string): SVGSVGElement {
+  const svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("viewBox", view);
+  svg.setAttribute("aria-hidden", "true");
+  draw(el("g", {}, svg));
+  return svg;
+}
+
+const tube = (g: SVGGElement, d: string, cover?: string): void => {
+  const shape = { d, fill: "none", "stroke-linecap": "butt" };
+  el("path", { ...shape, stroke: palette().bundleOuter, "stroke-width": 9 }, g);
+  drawCover(shape, coverStyle(cover), g);
+};
+
+/** Symbols differ twofold in length, so each is shown at the scale that fits it. */
+const symbolView = (symbol: ConnectorSymbol | undefined): string => {
+  const length = Math.max(symbol?.tip ?? 40, 40) + 26;
+  return `${-length + 22} ${-length / 4} ${length} ${length / 2}`;
+};
+
+const bare = (over: Partial<HNode>): HNode => ({
+  id: "n",
+  x: 0,
+  y: 0,
+  kind: "connector",
+  name: "",
+  style: "plug",
+  refs: "",
+  ...over,
+});
+
+/** A breakout on a drawing of its own, for the pictures of them. */
+function sampleBreakout(index: number, finish: string | undefined): { doc: HarnessDoc; node: HNode } {
+  const doc = emptyDoc();
+  const node = placeBreakout(doc, BREAKOUTS[index]!, { x: 0, y: 0 }, false);
+  if (finish) node.finish = finish;
+  else delete node.finish;
+  return { doc, node };
+}
+
+function breakoutPicture(index: number, finish: string | undefined): SVGSVGElement {
+  return picture((g) => {
+    const { doc, node } = sampleBreakout(index, finish);
+    for (const seg of doc.segments) {
+      const tip = findNode(doc, seg.b)!;
+      tube(g, `M${node.x},${node.y} L${tip.x},${tip.y}`);
+    }
+    if (!drawJunctionFinish(doc, node, g)) drawJunctionBoot(doc, node, g);
+  }, "-64 -32 128 64");
+}
+
+/* ---------------- parts of the panel ---------------- */
+
+interface Tile {
+  label: string;
+  on: boolean;
+  picture: SVGSVGElement;
+  pick: () => void;
+}
+
+function section(host: HTMLElement, title: string, tiles: Tile[]): void {
+  const heading = document.createElement("h3");
+  heading.className = "looks__title";
+  heading.textContent = title;
+  const grid = document.createElement("div");
+  grid.className = "looks__grid";
+  for (const tile of tiles) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "looks__tile";
+    button.setAttribute("aria-pressed", String(tile.on));
+    const label = document.createElement("span");
+    label.textContent = tile.label;
+    button.append(tile.picture, label);
+    button.addEventListener("click", tile.pick);
+    grid.append(button);
+  }
+  host.append(heading, grid);
+}
+
+function note(host: HTMLElement, text: string): void {
+  const p = document.createElement("p");
+  p.className = "muted small";
+  p.textContent = text;
+  host.append(p);
+}
+
+function action(label: string, run: () => void): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn btn--small";
+  button.textContent = label;
+  button.addEventListener("click", run);
+  return button;
+}
+
+/* ---------------- what is offered for each kind of thing ---------------- */
+
+/** Writes on the node selected now, not on the copy the panel was drawn from. */
+const editNode = (app: AppContext, id: string, change: (node: HNode, doc: HarnessDoc) => void): void => {
+  app.store.edit((doc) => {
+    const node = findNode(doc, id);
+    if (node) change(node, doc);
+  }, "looks");
+};
+
+function finishTiles(
+  app: AppContext,
+  node: HNode,
+  offered: readonly { id: string; labelKey: string }[],
+  none: string,
+  show: (finish: string | undefined) => SVGSVGElement,
+): Tile[] {
+  const known = offered.some((f) => f.id === node.finish);
+  const tile = (id: string | undefined, labelKey: string): Tile => ({
+    label: app.t(labelKey),
+    on: id ? node.finish === id : !known,
+    picture: show(id),
+    pick: () =>
+      editNode(app, node.id, (n) => {
+        if (id) n.finish = id;
+        else delete n.finish;
+      }),
+  });
+  return [tile(undefined, none), ...offered.map((f) => tile(f.id, f.labelKey))];
+}
+
+function connectorSection(app: AppContext, host: HTMLElement, node: HNode): void {
+  const { t, doc } = app;
+  const table = tableForNode(doc, node.id);
+  if (table && (table.housing || namesATermination(table))) note(host, t("looks.fromHousing"));
+  else {
+    const symbols = visibleConnectorSymbols().filter((s) => s.id !== "splice");
+    const art = (doc.art ?? []).map(artSymbol);
+    section(
+      host,
+      t("looks.shape"),
+      [...symbols, ...art].map((symbol) => ({
+        label: symbol.id.startsWith("art:") ? symbol.labelKey : t(symbol.labelKey),
+        on: node.style === symbol.id,
+        picture: picture((g) => {
+          tube(g, "M0,0 H30");
+          symbol.draw(g, table?.rows.length || undefined);
+        }, symbolView(symbol)),
+        pick: () => editNode(app, node.id, (n) => void (n.style = symbol.id)),
+      })),
+    );
+    artSection(app, host, node);
+  }
+
+  section(
+    host,
+    t("looks.boot"),
+    finishTiles(app, node, CONNECTOR_FINISHES, "finish.none", (finish) =>
+      picture((g) => {
+        const sample = bare({ ...node, x: 0, y: 0 });
+        if (finish) sample.finish = finish;
+        else delete sample.finish;
+        const turn = elbowOf(sample);
+        tube(g, turn ? `M0,0 V${turn > 0 ? -34 : 34}` : "M0,0 H34");
+        symbolOf(doc, sample)?.draw(g, table?.rows.length || undefined);
+        drawConnectorFinish(sample, g, -turn);
+      }, "-44 -20 80 40"),
+    ),
+  );
+}
+
+function artSection(app: AppContext, host: HTMLElement, node: HNode): void {
+  const { t } = app;
+  const bar = document.createElement("div");
+  bar.className = "stack looks__bar";
+  bar.append(action(t("looks.import"), () => void importArt(app, node.id)));
+
+  const art = app.doc.art?.find((a) => artStyle(a.id) === node.style);
+  if (art) {
+    const change = (fn: (a: Artwork) => void): void => {
+      app.store.edit((doc) => {
+        const own = doc.art?.find((a) => a.id === art.id);
+        if (own) fn(own);
+      }, "looks-art");
+    };
+    bar.append(
+      action(t("looks.turn"), () => change((a) => void (a.turn = (a.turn + 1) % 4))),
+      action(t("looks.smaller"), () =>
+        change((a) => void (a.size = Math.max(12, Math.round(a.size / 1.15)))),
+      ),
+      action(t("looks.larger"), () =>
+        change((a) => void (a.size = Math.min(160, Math.round(a.size * 1.15)))),
+      ),
+      action(t("looks.removeArt"), () =>
+        app.store.edit((doc) => {
+          doc.art = doc.art?.filter((a) => a.id !== art.id);
+          if (!doc.art?.length) delete doc.art;
+          for (const n of doc.nodes) if (n.style === artStyle(art.id)) n.style = "plug";
+        }, "looks-art"),
+      ),
+    );
+  }
+  host.append(bar);
+  note(host, t("looks.importHint"));
+}
+
+/** One size for every connector: a choice about the drawing, not about one of them. */
+function sizeControl(app: AppContext, host: HTMLElement): void {
+  const field = document.createElement("label");
+  field.className = "looks__size";
+  const text = document.createElement("span");
+  text.textContent = app.t("looks.size");
+  const range = document.createElement("input");
+  range.type = "range";
+  range.min = String(SYMBOL_SCALE.min);
+  range.max = String(SYMBOL_SCALE.max);
+  range.step = "0.1";
+  range.value = String(app.doc.symbolScale ?? 1);
+  // on release: each step is one undo, and the panel is rebuilt under the hand
+  range.addEventListener("change", () => {
+    const value = Number(range.value);
+    app.store.edit((doc) => {
+      if (value === 1) delete doc.symbolScale;
+      else doc.symbolScale = value;
+    }, "looks-size");
+  });
+  field.append(text, range);
+  host.append(field);
+}
+
+function render(app: AppContext, host: HTMLElement): void {
+  const { t, doc, store } = app;
+  const picked = store.selection;
+  const body = document.createElement("div");
+  body.className = "looks";
+  host.append(body);
+  sizeControl(app, body);
+
+  const node = picked?.type === "node" ? findNode(doc, picked.id) : undefined;
+  const seg = picked?.type === "segment" ? findSegment(doc, picked.id) : undefined;
+
+  if (node?.kind === "connector" && node.style !== "splice") connectorSection(app, body, node);
+  else if (node?.kind === "connector") {
+    section(
+      body,
+      t("looks.splice"),
+      finishTiles(app, node, SPLICE_FINISHES, "finish.crimped", (finish) =>
+        picture((g) => {
+          const sample = bare({ style: "splice", ...(finish ? { finish } : {}) });
+          tube(g, "M0,0 H30");
+          if (!drawSpliceFinish(sample, g)) symbolOf(doc, sample)?.draw(g);
+        }, "-42 -16 64 32"),
+      ),
+    );
+  } else if (node && nodeDegree(doc, node.id) > 0 && !isTerminalNode(doc, node.id)) {
+    section(
+      body,
+      t("looks.breakout"),
+      finishTiles(app, node, JUNCTION_FINISHES, "finish.plain", (finish) => breakoutPicture(0, finish)),
+    );
+  } else if (seg) {
+    const cover = (id: string | undefined, every: boolean): void => {
+      store.edit((d) => {
+        for (const s of every ? d.segments : d.segments.filter((x) => x.id === seg.id)) {
+          if (id) s.cover = id;
+          else delete s.cover;
+        }
+      }, "looks-cover");
+    };
+    section(
+      body,
+      t("looks.cover"),
+      [undefined, ...COVERS].map((c) => ({
+        label: t(c?.labelKey ?? "cover.none"),
+        on: coverStyle(seg.cover) === c,
+        picture: picture((g) => tube(g, "M-32,0 H32", c?.id), "-32 -16 64 32"),
+        pick: () => cover(c?.id, false),
+      })),
+    );
+    body.append(action(t("looks.coverAll"), () => cover(findSegment(app.doc, seg.id)?.cover, true)));
+  } else note(body, t("looks.pick"));
+
+  // a branch end is where a breakout carries on from; anywhere else it is a new one
+  const end = node && node.kind !== "connector" && nodeDegree(doc, node.id) === 1 ? node.id : undefined;
+  section(
+    body,
+    t(end ? "looks.placeHere" : "looks.place"),
+    BREAKOUTS.map((breakout, index) => ({
+      label: t(breakout.labelKey),
+      on: false,
+      picture: breakoutPicture(index, "moulded"),
+      pick: () => {
+        let id = "";
+        store.edit((d) => {
+          id = placeBreakout(d, breakout, viewCenter(app), store.snapEnabled, end).id;
+        }, "breakout");
+        if (id) store.select({ type: "node", id });
+      },
+    })),
+  );
+}
+
+/* ---------------- bringing a picture in ---------------- */
+
+const readAs = (file: File, how: "text" | "url"): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error("unreadable"));
+    if (how === "text") reader.readAsText(file);
+    else reader.readAsDataURL(file);
+  });
+
+/**
+ * An SVG as a picture held in the drawing.
+ *
+ * It is shown in an `<image>`, where no script runs and nothing is fetched. It
+ * is cleaned all the same, because the drawing can be exported and the file
+ * taken apart somewhere that is less careful.
+ */
+export function svgToArt(source: string): Pick<Artwork, "src" | "w" | "h"> | null {
+  const root = new DOMParser().parseFromString(source, "image/svg+xml").documentElement;
+  if (root.localName !== "svg" || root.querySelector("parsererror")) return null;
+  root
+    .querySelectorAll("script, foreignObject, iframe, object, embed, audio, video")
+    .forEach((n) => n.remove());
+  for (const node of [root, ...root.querySelectorAll("*")])
+    for (const attr of [...node.attributes]) {
+      const link = attr.localName === "href" && !/^\s*(#|data:image\/(png|jpeg|webp);)/i.test(attr.value);
+      if (/^on/i.test(attr.localName) || link) node.removeAttributeNode(attr);
+    }
+
+  const view = (root.getAttribute("viewBox") ?? "")
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  const w = view.length === 4 ? view[2]! : parseFloat(root.getAttribute("width") ?? "");
+  const h = view.length === 4 ? view[3]! : parseFloat(root.getAttribute("height") ?? "");
+  if (!(w > 0) || !(h > 0)) return null;
+  if (view.length !== 4) root.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  root.setAttribute("width", String(w));
+  root.setAttribute("height", String(h));
+
+  const bytes = new TextEncoder().encode(new XMLSerializer().serializeToString(root));
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return { src: `data:image/svg+xml;base64,${btoa(binary)}`, w, h };
+}
+
+async function fileToArt(file: File): Promise<Pick<Artwork, "src" | "w" | "h"> | null> {
+  if (/svg/.test(file.type) || /\.svg$/i.test(file.name)) return svgToArt(await readAs(file, "text"));
+  const src = await readAs(file, "url");
+  const image = new Image();
+  image.src = src;
+  await image.decode();
+  return { src, w: image.naturalWidth, h: image.naturalHeight };
+}
+
+async function importArt(app: AppContext, nodeId: string): Promise<void> {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".svg,image/svg+xml,image/png,image/jpeg,image/webp";
+  const file = await new Promise<File | undefined>((resolve) => {
+    input.addEventListener("change", () => resolve(input.files?.[0]));
+    input.addEventListener("cancel", () => resolve(undefined));
+    input.click();
+  });
+  if (!file) return;
+
+  const read = await fileToArt(file).catch(() => null);
+  if (!read) return app.toast.error(app.t("looks.importFailed"));
+  if (read.src.length > ART_LIMIT) return app.toast.error(app.t("looks.importTooBig"));
+  const art: Artwork = {
+    id: uid("a"),
+    name: file.name.replace(/\.[^.]+$/, "").slice(0, 40),
+    ...read,
+    size: 46,
+    turn: 0,
+  };
+  app.store.edit((doc) => {
+    doc.art = [...(doc.art ?? []), art];
+    const node = findNode(doc, nodeId);
+    if (node) node.style = artStyle(art.id);
+  }, "looks-art");
+}
+
+/* ---------------- the panel ---------------- */
+
+let watching = false;
+
+export function openLooks(app: AppContext): void {
+  openPanel({
+    id: PANEL_ID,
+    title: app.t("looks.title"),
+    width: 348,
+    dock: "top-right",
+    render: (body) => render(app, body),
+  });
+  if (watching) return;
+  watching = true;
+  app.store.on("doc", ({ reason }) => {
+    if (!isPanelOpen(PANEL_ID) || reason === "view" || reason === "tool") return;
+    // the drag of a connector is a change on every frame, and none of them is
+    // one the gallery shows
+    if (reason === "move") return;
+    const scroller = document.querySelector(".looks")?.parentElement;
+    const top = scroller?.scrollTop ?? 0;
+    refreshPanels();
+    const now = document.querySelector(".looks")?.parentElement;
+    if (now) now.scrollTop = reason === "selection" ? 0 : top;
+  });
+}

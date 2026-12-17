@@ -43,6 +43,14 @@ export interface HNode {
    * the cable leaves it along that axis.
    */
   facing?: "right" | "left" | "up" | "down";
+  /**
+   * What finishes this end or this joint: the boot behind a connector, the
+   * moulding over a breakout, the sleeve over a splice. It says how the thing is
+   * drawn and nothing about what is wired to what. One name for all three,
+   * because a node is only ever one of them; one that does not suit the node is
+   * kept and not drawn, so turning a connector into a junction loses nothing.
+   */
+  finish?: string;
 }
 
 export interface Segment {
@@ -73,6 +81,23 @@ export interface Segment {
    * own in a drawing that is square.
    */
   flip?: boolean;
+  /** What the bundle is covered with, when it is drawn as such: a sleeve, a braid… */
+  cover?: string;
+}
+
+/** A picture brought in to draw a connector with, kept inside the drawing. */
+export interface Artwork {
+  id: string;
+  name: string;
+  /** `data:` address of the picture: a drawing has to open with no network */
+  src: string;
+  /** size of the picture, whose ratio is kept */
+  w: number;
+  h: number;
+  /** length it is drawn at, in sheet units, along the connector's axis */
+  size: number;
+  /** quarter turns clockwise that bring its mouth to the left */
+  turn: number;
 }
 
 export interface Inline {
@@ -181,6 +206,13 @@ export interface HarnessDoc {
    * black. Absent when there are none.
    */
   exemptColors?: string[];
+  /**
+   * How large connectors and splices are drawn, against the usual size. A large
+   * harness seen whole needs them larger than a short lead does.
+   */
+  symbolScale?: number;
+  /** Pictures brought in to draw connectors with. Absent when there are none. */
+  art?: Artwork[];
 }
 
 /** What a new wire starts with; filled into what is empty, never over what is written. */

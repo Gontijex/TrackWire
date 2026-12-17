@@ -33,11 +33,10 @@ import {
   isCavityTable,
   spliceNode,
 } from "@/core/doc";
-import { catalogOf, isCatalog, isDerivedColumn, namesATermination } from "@/core/catalog";
+import { isCatalog, isDerivedColumn } from "@/core/catalog";
 import { connectionCount, deleteConnector } from "@/core/rewire";
 import { cavityTable, cavityTableFor } from "@/core/factories";
 import { projectT, snapTo } from "@/core/geometry";
-import { visibleConnectorSymbols } from "@/render/connectors";
 import { heldClipping, pasteHeldAt } from "./clipboard";
 import {
   addTerminationColumn,
@@ -54,6 +53,7 @@ import type { MenuItem } from "./menu";
 import { parseCsv } from "@/core/wirelist";
 import { TITLE_ROW } from "@/render/tables";
 import { placeTable, tellPlacedFar } from "./insert";
+import { openLooks } from "./looks";
 import { editOnSheet } from "./sheet-edit";
 import type { SchematicMenuTarget } from "./schematic";
 import type { AppContext } from "@/app/context";
@@ -236,22 +236,9 @@ function nodeItems(app: AppContext, id: string): MenuItem[] {
     });
     items.push({ separator: true });
 
-    // Where nothing says what the end is made of, how it is drawn is still a
-    // choice to make: a drawing with no housing or termination table (every
-    // file made before them) and a connector whose table names neither.
-    const linkedTable = what === "connector" ? tableForNode(app.doc, id) : undefined;
-    const named = !!linkedTable?.housing || (linkedTable ? namesATermination(linkedTable) : false);
-    const catalogs = !!(catalogOf(app.doc, "housings") || catalogOf(app.doc, "terminations"));
-    if (what !== "splice" && (!catalogs || (what === "connector" && !named))) {
-      items.push({ header: t("menu.drawnAs") });
-      for (const symbol of visibleConnectorSymbols()) {
-        if (symbol.id === "splice") continue;
-        const here = self?.kind === "connector" && self.style === symbol.id;
-        items.push({
-          label: mark(here) + t(symbol.labelKey),
-          run: () => setConnectorStyle(app, id, symbol.id),
-        });
-      }
+    // a junction at the end of a branch is a bare end: it has no look to choose
+    if (what !== "junction") {
+      items.push({ label: t("menu.drawnAs"), run: () => looksOf(app, { type: "node", id }) });
       items.push({ separator: true });
     }
 
@@ -287,6 +274,8 @@ function nodeItems(app: AppContext, id: string): MenuItem[] {
     items.push({ separator: true });
   }
 
+  if (!isTerminalNode(app.doc, id))
+    items.push({ label: t("menu.finish"), run: () => looksOf(app, { type: "node", id }) });
   items.push({ label: t("menu.coordinates"), run: () => void coordinatesFlow(app, id) });
   items.push({ label: t("menu.deleteNode"), danger: true, run: () => removeEntity(app, "node", id) });
   return items;
@@ -357,18 +346,10 @@ async function coordinatesFlow(app: AppContext, id: string): Promise<void> {
  * says anything about. It is auto-named only when it has no name yet: a
  * draughtsman who named the node must not see that name overwritten.
  */
-function setConnectorStyle(app: AppContext, id: string, style: string): void {
-  editDoc(
-    app,
-    (doc) => {
-      const node = findNode(doc, id);
-      if (!node) return;
-      node.kind = "connector";
-      node.style = style;
-      if (!node.name && style !== "none") node.name = nextName(doc, "C");
-    },
-    "connector-style",
-  );
+/** Opens the gallery on one thing, which it finds by its being the one selected. */
+function looksOf(app: AppContext, target: Selection): void {
+  app.store.select(target);
+  openLooks(app);
 }
 
 /** A plain junction: a point the bundle ends at, with no name and no table. */
@@ -542,6 +523,7 @@ function segmentItems(app: AppContext, id: string, world: Point): MenuItem[] {
           },
         ),
     },
+    { label: t("menu.cover"), run: () => looksOf(app, { type: "segment", id }) },
     { separator: true },
     ...bendItems(app, id, world),
     { label: t("menu.addInline"), run: () => addInlineAt(app, id, world) },
