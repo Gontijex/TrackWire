@@ -1,5 +1,6 @@
 import type { HarnessDoc, HNode } from "@/core/types";
 import { armsAt, type Direction } from "./boot";
+import { FLAT } from "./flat";
 import { palette } from "./palette";
 import { type Attrs, el } from "./svg";
 
@@ -16,11 +17,12 @@ export interface Finish {
   labelKey: string;
 }
 
-const RUBBER = "#2b313a";
-const SHEEN = "#59636f";
-const METAL = "#c9d2dc";
-const STEEL = "#8a94a2";
-const EDGE = "#5b6773";
+/** One tone up from the covering of a bundle, so a boot is told from what it is on. */
+const RUBBER = "#434c59";
+const LIP = "#333b46";
+const SHEEN = "#667180";
+const METAL = FLAT.pale;
+const STEEL = FLAT.ash;
 
 export const CONNECTOR_FINISHES: readonly Finish[] = [
   { id: "boot", labelKey: "finish.boot" },
@@ -56,7 +58,7 @@ const rect = (
   fill: string,
   more: Attrs = {},
 ): void => {
-  el("rect", { x, y, width, height, rx: 1.5, fill, stroke: EDGE, "stroke-width": 1, ...more }, g);
+  el("rect", { x, y, width, height, rx: 1.5, fill, ...more }, g);
 };
 
 /* ---------------- connectors ---------------- */
@@ -75,13 +77,9 @@ export function elbowOf(node: HNode): number {
 export function drawConnectorFinish(node: HNode, g: Element, toCable: number): void {
   switch (node.finish) {
     case "boot":
-      el(
-        "path",
-        { d: "M-9,-9 H0 L17,-6 V6 L0,9 H-9 Z", fill: RUBBER, stroke: EDGE, "stroke-linejoin": "round" },
-        g,
-      );
-      rect(g, -10, -10, 4, 20, RUBBER);
-      rect(g, 15, -7, 3.5, 14, RUBBER);
+      el("path", { d: "M-9,-9 H0 L17,-6 V6 L0,9 H-9 Z", fill: RUBBER }, g);
+      rect(g, -10, -10, 4, 20, LIP);
+      rect(g, 15, -7, 3.5, 14, LIP);
       el("line", { x1: -3, y1: -5, x2: 13, y2: -3, stroke: SHEEN, "stroke-width": 1.2 }, g);
       return;
     case "elbow-left":
@@ -89,16 +87,15 @@ export function drawConnectorFinish(node: HNode, g: Element, toCable: number): v
       const down = Math.sin(toCable) > 0 ? 1 : -1;
       const d = `M-9,0 H-6 Q0,0 0,${6 * down} V${19 * down}`;
       const bend = { d, fill: "none", "stroke-linecap": "butt" };
-      el("path", { ...bend, stroke: EDGE, "stroke-width": 16 }, g);
       el("path", { ...bend, stroke: RUBBER, "stroke-width": 14 }, g);
-      rect(g, -11, -9.5, 4, 19, RUBBER);
-      rect(g, -8, down > 0 ? 16 : -19.5, 16, 3.5, RUBBER);
+      rect(g, -11, -9.5, 4, 19, LIP);
+      rect(g, -8, down > 0 ? 16 : -19.5, 16, 3.5, LIP);
       return;
     }
     case "ribbed":
       for (let i = 0; i < 6; i++) {
         const h = 18 - i * 1.4 - (i % 2 ? 4 : 0);
-        rect(g, -9 + i * 4.4, -h / 2, 4.4, h, i % 2 ? SHEEN : RUBBER);
+        rect(g, -9 + i * 4.4, -h / 2, 4.4, h, i % 2 ? LIP : RUBBER);
       }
       return;
     case "sleeve":
@@ -108,7 +105,7 @@ export function drawConnectorFinish(node: HNode, g: Element, toCable: number): v
     case "backshell":
       rect(g, -10, -9.5, 13, 19, METAL);
       rect(g, 3, -7, 12, 14, STEEL);
-      for (const y of [-5, 5]) el("circle", { cx: 9, cy: y, r: 1.7, fill: METAL, stroke: EDGE }, g);
+      for (const y of [-5, 5]) el("circle", { cx: 9, cy: y, r: 1.7, fill: FLAT.slate }, g);
       return;
   }
 }
@@ -131,16 +128,16 @@ export function drawSpliceFinish(node: HNode, g: Element): boolean {
           { d: `M-20,0 C-26,0 -28,${y} -36,${y}`, fill: "none", stroke: STEEL, "stroke-width": 2 },
           g,
         );
-      rect(g, -24, -6.5, 24, 13, "#f2c46a", { rx: 4, stroke: "#a5761f" });
+      rect(g, -24, -6.5, 24, 13, "#f2c46a", { rx: 4 });
       rect(g, -17, -4.5, 9, 9, METAL);
       return true;
     case "cap":
-      el("path", { d: "M0,-5.5 H-22 A8,5.5 0 0 0 -22,5.5 H0 Z", fill: RUBBER, stroke: EDGE }, g);
+      el("path", { d: "M0,-5.5 H-22 A8,5.5 0 0 0 -22,5.5 H0 Z", fill: RUBBER }, g);
       el("line", { x1: -20, y1: -2.5, x2: -3, y2: -2.5, stroke: SHEEN, "stroke-width": 1.2 }, g);
       return true;
     case "welded":
-      rect(g, -32, -2.5, 34, 5, "#c98b4e", { stroke: "#7a5022" });
-      rect(g, -24, -5.5, 16, 11, "#d9b566", { stroke: "#7a5c22", rx: 1 });
+      rect(g, -32, -2.5, 34, 5, "#c98b4e", {});
+      rect(g, -24, -5.5, 16, 11, "#d9b566", { rx: 1 });
       for (const x of [-20, -16, -12])
         el("line", { x1: x, y1: -4.5, x2: x, y2: 4.5, stroke: "#7a5c22", "stroke-width": 0.8 }, g);
       return true;
@@ -182,18 +179,18 @@ export function drawJunctionFinish(doc: HarnessDoc, node: HNode, parent: Element
   const turned = el("g", { transform: `rotate(${(dirs[0]!.ang * 180) / Math.PI})` }, g);
   switch (node.finish) {
     case "potted":
-      rect(turned, -15, -12, 30, 24, "#c98a2b", { rx: 4, stroke: "#7a5522" });
-      rect(turned, -11, -8, 22, 16, "#e5ab4d", { rx: 3, stroke: "none" });
+      rect(turned, -15, -12, 30, 24, "#c98a2b", { rx: 4 });
+      rect(turned, -11, -8, 22, 16, "#e5ab4d", { rx: 3 });
       break;
     case "clamp":
       rect(turned, -4.5, -8, 9, 16, RUBBER, { rx: 2 });
       rect(turned, -3, -8.5, 6, 17, STEEL);
       rect(turned, -4, 8, 8, 11, STEEL);
-      el("circle", { cx: 0, cy: 14, r: 2.3, fill: palette().paper, stroke: EDGE }, turned);
+      el("circle", { cx: 0, cy: 14, r: 2.3, fill: palette().paper }, turned);
       break;
     default:
       rect(turned, -7, -12, 14, 24, RUBBER, { rx: 3 });
-      rect(turned, -2.5, -15, 5, 30, SHEEN, { rx: 1.5 });
+      rect(turned, -2.5, -15, 5, 30, LIP, { rx: 1.5 });
   }
   return true;
 }
@@ -205,16 +202,8 @@ function drawArms(g: Element, dirs: readonly Direction[], arm: Arm, finish: stri
   const outline = (d: Direction): string =>
     `${along(d, 0, -arm.root)} ${along(d, reach(d), -arm.mouth)} ${along(d, reach(d), arm.mouth)} ${along(d, 0, arm.root)}`;
 
-  // every arm in outline first and then every arm filled, so the fillings wipe
-  // out the outlines where the arms overlap and one body is left
-  for (const pass of ["edge", "fill"] as const) {
-    const ink: Attrs =
-      pass === "edge"
-        ? { fill: EDGE, stroke: EDGE, "stroke-width": 2.4, "stroke-linejoin": "round" }
-        : { fill: RUBBER, stroke: RUBBER, "stroke-width": 0.4 };
-    el("circle", { r: arm.root, ...ink }, g);
-    for (const d of dirs) el("polygon", { points: outline(d), ...ink }, g);
-  }
+  el("circle", { r: arm.root, fill: RUBBER }, g);
+  for (const d of dirs) el("polygon", { points: outline(d), fill: RUBBER }, g);
 
   for (const d of dirs) {
     const l = reach(d);
@@ -224,10 +213,9 @@ function drawArms(g: Element, dirs: readonly Direction[], arm: Arm, finish: stri
       el("line", { x1: x1!, y1: y1!, x2: x2!, y2: y2!, stroke, "stroke-width": width }, g);
     };
     if (finish === "moulded") {
-      across(l - 1, arm.mouth + 1.5, EDGE, 5);
-      across(l - 1, arm.mouth + 0.9, RUBBER, 3.4);
+      across(l - 1, arm.mouth + 1.4, LIP, 4);
     } else if (finish === "shrunk") {
-      across(l, arm.mouth, SHEEN, 1.4);
+      across(l - 0.7, arm.mouth, SHEEN, 1.4);
     } else {
       for (let at = arm.root + 1; at < l; at += 4) across(at, arm.mouth + 0.4, SHEEN, 1.1);
     }

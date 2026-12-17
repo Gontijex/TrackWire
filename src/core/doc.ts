@@ -112,6 +112,8 @@ export function normalizeDoc(input: unknown): HarnessDoc {
     if (mate && mate !== id) node.mate = mate;
     if ((FACINGS as readonly string[]).includes(str(src.facing))) node.facing = src.facing;
     if (str(src.finish)) node.finish = str(src.finish);
+    if (str(src.face)) node.face = str(src.face);
+    if (src.showFace === true) node.showFace = true;
     doc.nodes.push(node);
   }
   normalizeMates(doc);

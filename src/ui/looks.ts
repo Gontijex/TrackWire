@@ -3,18 +3,23 @@ import { BREAKOUTS, placeBreakout } from "@/core/breakout";
 import { namesATermination } from "@/core/catalog";
 import {
   ART_LIMIT,
+  createJunction,
   emptyDoc,
   findNode,
   findSegment,
   isTerminalNode,
+  nextName,
   nodeDegree,
   SYMBOL_SCALE,
   tableForNode,
 } from "@/core/doc";
+import { PART_GROUPS, PARTS, partOf, type Part, type PartGroup } from "@/core/parts";
+import { cavityTableFor } from "@/core/factories";
+import { snapTo } from "@/core/geometry";
 import { uid } from "@/core/ids";
 import type { Artwork, HarnessDoc, HNode } from "@/core/types";
 import { drawJunctionBoot } from "@/render/boot";
-import { type ConnectorSymbol, visibleConnectorSymbols } from "@/render/connectors";
+import { type ConnectorSymbol, connectorSymbol, visibleConnectorSymbols } from "@/render/connectors";
 import { COVERS, coverStyle, drawCover } from "@/render/covers";
 import {
   CONNECTOR_FINISHES,
@@ -25,10 +30,11 @@ import {
   JUNCTION_FINISHES,
   SPLICE_FINISHES,
 } from "@/render/finishes";
+import { drawFace, FACE_LAYOUTS, faceOf } from "@/render/faces";
 import { palette } from "@/render/palette";
 import { artStyle, artSymbol, symbolOf } from "@/render/shapes";
 import { el, SVGNS } from "@/render/svg";
-import { viewCenter } from "./insert";
+import { placeTable, tellPlacedFar, viewCenter } from "./insert";
 import { isPanelOpen, openPanel, refreshPanels } from "./panel";
 
 /**
@@ -60,7 +66,7 @@ const tube = (g: SVGGElement, d: string, cover?: string): void => {
 
 /** Symbols differ twofold in length, so each is shown at the scale that fits it. */
 const symbolView = (symbol: ConnectorSymbol | undefined): string => {
-  const length = Math.max(symbol?.tip ?? 40, 40) + 26;
+  const length = Math.max((symbol?.tip ?? 40) + 26, 66, (symbol?.half ?? 0) * 4 + 8);
   return `${-length + 22} ${-length / 4} ${length} ${length / 2}`;
 };
 
@@ -104,10 +110,25 @@ interface Tile {
   pick: () => void;
 }
 
-function section(host: HTMLElement, title: string, tiles: Tile[]): void {
-  const heading = document.createElement("h3");
-  heading.className = "looks__title";
-  heading.textContent = title;
+/** Shelves opened or closed by hand, kept while the gallery follows the selection. */
+const shelves = new Map<string, boolean>();
+
+/** A titled part of the gallery that folds. One whose pick is inside is born open. */
+function shelf(host: HTMLElement, key: string, title: string, open: boolean): HTMLElement {
+  const details = document.createElement("details");
+  details.className = "looks__shelf";
+  details.open = shelves.get(key) ?? open;
+  const summary = document.createElement("summary");
+  summary.className = "looks__title";
+  summary.textContent = title;
+  summary.addEventListener("click", () => shelves.set(key, !details.open));
+  details.append(summary);
+  host.append(details);
+  return details;
+}
+
+function section(host: HTMLElement, title: string, tiles: Tile[], open = true): void {
+  const inside = shelf(host, title, title, open || tiles.some((tile) => tile.on));
   const grid = document.createElement("div");
   grid.className = "looks__grid";
   for (const tile of tiles) {
@@ -121,7 +142,7 @@ function section(host: HTMLElement, title: string, tiles: Tile[]): void {
     button.addEventListener("click", tile.pick);
     grid.append(button);
   }
-  host.append(heading, grid);
+  inside.append(grid);
 }
 
 function note(host: HTMLElement, text: string): void {
@@ -171,18 +192,142 @@ function finishTiles(
   return [tile(undefined, none), ...offered.map((f) => tile(f.id, f.labelKey))];
 }
 
+/** The face, large enough to crimp by, and how its cavities are arranged. */
+function faceSection(app: AppContext, host: HTMLElement, node: HNode): void {
+  const { t } = app;
+  const face = faceOf(app.doc, node);
+  if (!face) return;
+  const inside = shelf(host, "face", t("looks.face"), true);
+  const svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("class", "looks__face");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", t("looks.face"));
+  const size = drawFace(el("g", {}, svg), face.layout, face.cavities);
+  svg.setAttribute("viewBox", `${-size.w / 2 - 4} ${-size.h / 2 - 6} ${size.w + 8} ${size.h + 10}`);
+  // a two-way would otherwise fill the panel
+  svg.style.maxWidth = `${Math.round(size.w * 2.6)}px`;
+  inside.append(svg);
+
+  const bar = document.createElement("div");
+  bar.className = "stack looks__bar";
+  for (const layout of FACE_LAYOUTS) {
+    const button = action(t(layout.labelKey), () => editNode(app, node.id, (n) => void (n.face = layout.id)));
+    button.setAttribute("aria-pressed", String(layout.id === face.layout));
+    bar.append(button);
+  }
+  const show = action(t(node.showFace ? "looks.faceHide" : "looks.faceShow"), () =>
+    editNode(app, node.id, (n) => {
+      if (n.showFace) delete n.showFace;
+      else n.showFace = true;
+    }),
+  );
+  bar.append(show);
+  inside.append(bar);
+  note(inside, t("looks.faceHint"));
+}
+
+/** What the guide says of a part: its codes, its coil time and what each pin is for. */
+function partSheet(app: AppContext, host: HTMLElement, node: HNode, part: Part): void {
+  const { t } = app;
+  const inside = shelf(host, "pinout", `${t("looks.pinout")}: ${t(part.labelKey)}`, true);
+  const facts = [part.codes, part.dwell && `${t("looks.dwell")} ${part.dwell}`].filter(Boolean).join(" · ");
+  if (facts) note(inside, facts);
+  const list = document.createElement("dl");
+  list.className = "looks__pins";
+  for (const [pin, role] of part.pins) {
+    const term = document.createElement("dt");
+    term.textContent = pin;
+    const what = document.createElement("dd");
+    what.textContent = t(`pin.${role}`);
+    list.append(term, what);
+  }
+  inside.append(list);
+  if (!tableForNode(app.doc, node.id))
+    inside.append(action(t("looks.fillTable"), () => void tableFromPart(app, node.id, part)));
+  note(inside, part.from ? t("looks.pinoutFrom", { source: part.from }) : t("looks.pinoutCommon"));
+}
+
+/** Gives a connector a cavity table with the pins of a part, each with what it is for. */
+function tableFromPart(app: AppContext, nodeId: string, part: Part): void {
+  let made = "";
+  let far = false;
+  app.store.edit((doc) => {
+    const node = findNode(doc, nodeId);
+    if (!node) return;
+    const table = cavityTableFor(app.t, node, doc.wireUnit);
+    const notes = table.head!.length - 1;
+    table.rows = part.pins.map(([pin, role]) => {
+      const row = table.head!.map(() => "");
+      row[0] = pin;
+      row[notes] = app.t(`pin.${role}`);
+      return row;
+    });
+    far = placeTable(app, doc, table);
+    made = table.id;
+  }, "part-table");
+  if (far && made) tellPlacedFar(app, made);
+}
+
+function partTiles(app: AppContext, group: PartGroup, node: HNode | undefined): Tile[] {
+  return PARTS.filter((p) => p.group === group).map((part) => {
+    const symbol = connectorSymbol(part.id)!;
+    return {
+      label: app.t(part.labelKey),
+      on: node?.style === part.id,
+      picture: picture((g) => {
+        tube(g, "M0,0 H30");
+        symbol.draw(g, part.pins.length);
+      }, symbolView(symbol)),
+      pick: () => {
+        if (node) editNode(app, node.id, (n) => void (n.style = part.id));
+        else placePart(app, part);
+      },
+    };
+  });
+}
+
+/** With nothing to dress, a part goes on the sheet as a connector with its table. */
+function placePart(app: AppContext, part: Part): void {
+  const at = viewCenter(app);
+  let id = "";
+  app.store.edit((doc) => {
+    const node = createJunction(
+      doc,
+      snapTo(at.x, app.store.snapEnabled),
+      snapTo(at.y, app.store.snapEnabled),
+    );
+    node.kind = "connector";
+    node.style = part.id;
+    node.name = nextName(doc, "C");
+    id = node.id;
+  }, "part");
+  tableFromPart(app, id, part);
+  app.store.select({ type: "node", id });
+  // put down from far away it would be a speck among the rest
+  if (app.store.view.k < 0.6) app.renderer.zoomBy(0.8 / app.store.view.k);
+  requestAnimationFrame(() => {
+    const box = app.renderer.entityBBox({ type: "node", id });
+    if (box) app.renderer.centerOn(box);
+  });
+}
+
 function connectorSection(app: AppContext, host: HTMLElement, node: HNode): void {
   const { t, doc } = app;
   const table = tableForNode(doc, node.id);
+  faceSection(app, host, node);
+  const part = partOf(node.style);
+  if (part) partSheet(app, host, node, part);
+
   if (table && (table.housing || namesATermination(table))) note(host, t("looks.fromHousing"));
   else {
+    for (const group of PART_GROUPS)
+      section(host, t(`partGroup.${group}`), partTiles(app, group, node), false);
     const symbols = visibleConnectorSymbols().filter((s) => s.id !== "splice");
-    const art = (doc.art ?? []).map(artSymbol);
     section(
       host,
       t("looks.shape"),
-      [...symbols, ...art].map((symbol) => ({
-        label: symbol.id.startsWith("art:") ? symbol.labelKey : t(symbol.labelKey),
+      symbols.map((symbol) => ({
+        label: t(symbol.labelKey),
         on: node.style === symbol.id,
         picture: picture((g) => {
           tube(g, "M0,0 H30");
@@ -190,10 +335,14 @@ function connectorSection(app: AppContext, host: HTMLElement, node: HNode): void
         }, symbolView(symbol)),
         pick: () => editNode(app, node.id, (n) => void (n.style = symbol.id)),
       })),
+      !part,
     );
     artSection(app, host, node);
   }
 
+  const body = symbolOf(doc, node);
+  const across = Math.max(40, (body?.half ?? 20) * 2 + 4);
+  const bootView = `${36 - across * 2} ${-across / 2} ${across * 2} ${across}`;
   section(
     host,
     t("looks.boot"),
@@ -206,13 +355,36 @@ function connectorSection(app: AppContext, host: HTMLElement, node: HNode): void
         tube(g, turn ? `M0,0 V${turn > 0 ? -34 : 34}` : "M0,0 H34");
         symbolOf(doc, sample)?.draw(g, table?.rows.length || undefined);
         drawConnectorFinish(sample, g, -turn);
-      }, "-44 -20 80 40"),
+      }, bootView),
     ),
+    !part,
   );
 }
 
-function artSection(app: AppContext, host: HTMLElement, node: HNode): void {
+function artSection(app: AppContext, parent: HTMLElement, node: HNode): void {
   const { t } = app;
+  const own = app.doc.art ?? [];
+  const host = shelf(parent, "art", t("looks.own"), own.length > 0);
+  const grid = document.createElement("div");
+  if (own.length) {
+    section(
+      grid,
+      t("looks.ownInUse"),
+      own.map((a) => {
+        const symbol = artSymbol(a);
+        return {
+          label: a.name,
+          on: node.style === symbol.id,
+          picture: picture((g) => {
+            tube(g, "M0,0 H30");
+            symbol.draw(g);
+          }, symbolView(symbol)),
+          pick: () => editNode(app, node.id, (n) => void (n.style = symbol.id)),
+        };
+      }),
+    );
+    host.append(grid);
+  }
   const bar = document.createElement("div");
   bar.className = "stack looks__bar";
   bar.append(action(t("looks.import"), () => void importArt(app, node.id)));
@@ -320,7 +492,11 @@ function render(app: AppContext, host: HTMLElement): void {
       })),
     );
     body.append(action(t("looks.coverAll"), () => cover(findSegment(app.doc, seg.id)?.cover, true)));
-  } else note(body, t("looks.pick"));
+  } else {
+    note(body, t("looks.pick"));
+    for (const group of PART_GROUPS)
+      section(body, t(`partGroup.${group}`), partTiles(app, group, undefined), false);
+  }
 
   // a branch end is where a breakout carries on from; anywhere else it is a new one
   const end = node && node.kind !== "connector" && nodeDegree(doc, node.id) === 1 ? node.id : undefined;
@@ -339,6 +515,7 @@ function render(app: AppContext, host: HTMLElement): void {
         if (id) store.select({ type: "node", id });
       },
     })),
+    node?.kind !== "connector",
   );
 }
 

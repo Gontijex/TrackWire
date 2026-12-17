@@ -9,9 +9,14 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - **Looks.** A gallery, from the bar or the right-click menu, of how things are
-  drawn: fourteen connector bodies, boots (straight, 90°, ribbed, heat-shrink,
+  drawn, in a flat style: fourteen connector bodies, boots (straight, 90°, ribbed, heat-shrink,
   metal), finishes for breakouts and splices, and coverings for branches. It
   replaces the _Drawn as_ list.
+- **Parts of a programmable injection**: coils, injectors, sensors, idle valves,
+  fan, starter and more, thirty-one of them, each with the pinout of its wiring
+  guide. Picked with nothing selected, a part is placed with its cavity table made.
+- **The face of a connector**, with each cavity in the colour of its wire, made from
+  the cavity table; in one, two or three rows or round, and on the sheet if wanted.
 - **Ready-made breakouts** in Y, T, 3, 4 and 5 ways, placed on their own or
   carried on from a branch end.
 - **Your own pictures as connectors.** An SVG or an image is kept inside the

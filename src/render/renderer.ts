@@ -24,6 +24,7 @@ import type { Translate } from "@/i18n";
 import { drawJunctionBoot } from "./boot";
 import { coverStyle, drawCover } from "./covers";
 import { drawConnectorFinish, drawJunctionFinish, drawSpliceFinish, elbowOf } from "./finishes";
+import { drawFace, faceOf } from "./faces";
 import { pinsOf, symbolOf, tipOf } from "./shapes";
 import { drawTable, tableSize } from "./tables";
 import type { FoundMarks } from "./tables";
@@ -729,12 +730,27 @@ export class Renderer implements RendererApi {
     }
   }
 
+  /**
+   * The face of a connector, upright past its nose, where it is seen as if the
+   * connector were turned towards whoever reads. Returns the room it takes.
+   */
+  private drawFaceBeyond(doc: HarnessDoc, node: HNode, angle: number, parent: SVGGElement): number {
+    const face = node.showFace ? faceOf(doc, node) : null;
+    if (!face) return 0;
+    const g = el("g", { "data-ent": "node", "data-id": node.id, style: "cursor:move" }, parent);
+    const size = drawFace(g, face.layout, face.cavities);
+    const along = Math.abs(Math.cos(angle)) * size.w + Math.abs(Math.sin(angle)) * size.h;
+    const d = tipOf(doc, node) + 8 + along / 2;
+    g.setAttribute("transform", `translate(${node.x - Math.cos(angle) * d},${node.y - Math.sin(angle) * d})`);
+    return along + 10;
+  }
+
   /** Box of a node: of a connector its whole body, which lies to one side of its point. */
   private nodeBox(doc: HarnessDoc, node: HNode): Rect {
     if (node.kind !== "connector") return { x: node.x - 30, y: node.y - 24, w: 60, h: 48 };
     const angle = this.attachAngle(doc, node) + Math.PI;
     const tip = tipOf(doc, node);
-    const half = 20 * (doc.symbolScale ?? 1);
+    const half = (symbolOf(doc, node)?.half ?? 20) * (doc.symbolScale ?? 1);
     const nose = { x: node.x + Math.cos(angle) * tip, y: node.y + Math.sin(angle) * tip };
     const wide = Math.abs(Math.sin(angle)) * half + 8;
     const high = Math.abs(Math.cos(angle)) * half + 8;
@@ -766,6 +782,8 @@ export class Renderer implements RendererApi {
     if (!drawSpliceFinish(node, rotated)) symbol?.draw(rotated, pinsOf(doc, node));
     drawConnectorFinish(node, rotated, this.cableAngle(doc, node) - angle);
 
+    const face = this.drawFaceBeyond(doc, node, angle, parent);
+
     const label = [node.name, node.refs].filter(Boolean).join(" ");
     if (!label) return;
 
@@ -780,7 +798,7 @@ export class Renderer implements RendererApi {
     const at = busy
       ? { x: node.x - Math.cos(angle) * tip * 0.4, y: node.y - Math.sin(angle) * tip * 0.4 - LABEL_LIFT }
       : (() => {
-          const d = tip + 6 + textWidth(label, 12.5, true) / 2;
+          const d = tip + 6 + face + textWidth(label, 12.5, true) / 2;
           return { x: node.x - Math.cos(angle) * d, y: node.y - Math.sin(angle) * d };
         })();
 

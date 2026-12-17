@@ -51,6 +51,10 @@ export interface HNode {
    * kept and not drawn, so turning a connector into a junction loses nothing.
    */
   finish?: string;
+  /** How the cavities of a connector are laid out on its face, when said rather than guessed. */
+  face?: string;
+  /** Its face is drawn on the sheet, beyond its nose. */
+  showFace?: boolean;
 }
 
 export interface Segment {

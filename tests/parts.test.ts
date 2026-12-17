@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import { normalizeDoc } from "@/core/doc";
+import { PARTS } from "@/core/parts";
+import { en } from "@/i18n/en";
+import { connectorSymbol, visibleConnectorSymbols } from "@/render/connectors";
+import { cavitiesOf, faceOf, faceSpots, FACE_LAYOUTS } from "@/render/faces";
+import "@/render/shapes";
+
+describe("the parts", () => {
+  it("each has a drawing, a name and a meaning for every pin", () => {
+    for (const part of PARTS) {
+      expect(connectorSymbol(part.id), part.id).toBeDefined();
+      expect(part.labelKey in en, part.labelKey).toBe(true);
+      for (const [, role] of part.pins) expect(`pin.${role}` in en, role).toBe(true);
+      expect(new Set(part.pins.map(([pin]) => pin)).size, part.id).toBe(part.pins.length);
+    }
+  });
+
+  it("stay out of the list of plain connectors, and of the housing table", () => {
+    expect(visibleConnectorSymbols().filter((s) => s.id.startsWith("part-"))).toEqual([]);
+  });
+
+  // copied from the guides: a slip here is a burnt coil
+  it("has the coils wired as their guide has them", () => {
+    const pins = (id: string): string =>
+      PARTS.find((p) => p.id === id)!
+        .pins.map((p) => p.join(":"))
+        .join(" ");
+    expect(pins("part-coil-r8")).toBe("1:v12 2:batteryNeg 3:ignition 4:headGround");
+    expect(pins("part-coil-onix")).toBe("A:headGround B:batteryNeg C:ignition D:v12");
+    expect(pins("part-coil-gol")).toBe("1:batteryNeg 2:ignition 3:headGround 4:v12");
+    expect(pins("part-coil-corsa")).toBe("A:ignition23 B:ignition14 C:batteryNeg D:v12");
+    expect(pins("part-coil-corsa-square")).toBe("1:v12 2:batteryNeg 3:ignition14 4:ignition23");
+  });
+});
+
+describe("the face of a connector", () => {
+  const drawing = (rows: string[][], over: object = {}) =>
+    normalizeDoc({
+      nodes: [{ id: "c", x: 0, y: 0, kind: "connector", name: "C1", ...over }],
+      tables: [{ id: "t", node: "c", x: 0, y: 0, kind: "table", head: ["Cavity", "Color"], rows }],
+    });
+
+  it("has a place of its own for every cavity, however many", () => {
+    for (const { id } of FACE_LAYOUTS)
+      for (const n of [1, 2, 3, 4, 6, 16, 23, 35, 37]) {
+        const spots = faceSpots(id, n);
+        expect(spots, `${id} ${n}`).toHaveLength(n);
+        for (let a = 0; a < n; a++)
+          for (let b = a + 1; b < n; b++)
+            expect(
+              Math.hypot(spots[a]!.x - spots[b]!.x, spots[a]!.y - spots[b]!.y),
+              `${id} ${n}`,
+            ).toBeGreaterThan(14);
+      }
+  });
+
+  it("takes numbers and colours from the cavity table", () => {
+    const doc = drawing([
+      ["A", "red/blue"],
+      ["B", ""],
+    ]);
+    const cavities = cavitiesOf(doc.tables[0]!);
+    expect(cavities.map((c) => c.label)).toEqual(["A", "B"]);
+    expect(cavities.map((c) => c.colors.length)).toEqual([2, 0]);
+  });
+
+  it("goes by the arrangement chosen, and guesses without one", () => {
+    const rows = Array.from({ length: 16 }, (_, i) => [String(i + 1), ""]);
+    const layout = (over: object): string => {
+      const doc = drawing(rows, over);
+      return faceOf(doc, doc.nodes[0]!)!.layout;
+    };
+    expect(layout({ style: "round-plastic" })).toBe("round");
+    expect(layout({})).toBe("double");
+    expect(layout({ face: "row", showFace: true })).toBe("row");
+    expect(layout({ face: "nonsense" })).toBe("double");
+  });
+
+  it("is kept in the file, and is not there for a connector with no table", () => {
+    const doc = drawing([["1", ""]], { face: "round", showFace: true });
+    expect(normalizeDoc(JSON.parse(JSON.stringify(doc))).nodes[0]).toMatchObject({
+      face: "round",
+      showFace: true,
+    });
+    const bare = normalizeDoc({ nodes: [{ id: "c", x: 0, y: 0, kind: "connector", name: "C1" }] });
+    expect(faceOf(bare, bare.nodes[0]!)).toBeNull();
+  });
+});

@@ -1,0 +1,361 @@
+/**
+ * The parts a programmable injection is usually built with, and what each of
+ * their pins is for.
+ *
+ * The pinouts are copied from the wiring guides named in `from`, and say what
+ * goes on which pin, not where the pin is: the guides show that in drawings of
+ * the connector, and the number moulded on the part settles it.
+ */
+export type PinRole =
+  | "v12"
+  | "v5"
+  | "batteryNeg"
+  | "headGround"
+  | "sensorNeg"
+  | "signal"
+  | "signalNeg"
+  | "shield"
+  | "ignition"
+  | "ignition14"
+  | "ignition23"
+  | "ignition16"
+  | "ignition34"
+  | "ignition25"
+  | "ignitionPower"
+  | "command"
+  | "stepper"
+  | "positive"
+  | "negative"
+  | "pumpCurrent"
+  | "virtualGround"
+  | "heaterNeg"
+  | "heaterPos"
+  | "trim"
+  | "nernst";
+
+export type PartGroup = "ignition" | "injection" | "sensors" | "actuators";
+
+export interface Part {
+  /** also the id of the symbol it is drawn with */
+  id: string;
+  group: PartGroup;
+  /** name in the interface */
+  labelKey: string;
+  /** codes it is sold under, as the guide gives them */
+  codes?: string;
+  /** coil charging time, as the guide gives it */
+  dwell?: string;
+  pins: readonly (readonly [pin: string, role: PinRole])[];
+  from?: string;
+}
+
+const FT = "FuelTech";
+const OT = "Octtane";
+
+const part = (
+  id: string,
+  group: PartGroup,
+  pins: Part["pins"],
+  more: Partial<Pick<Part, "codes" | "dwell" | "from">> = {},
+): Part => ({ id: `part-${id}`, group, labelKey: `part.${id}`, pins, ...more });
+
+export const PARTS: readonly Part[] = [
+  part(
+    "coil-r8",
+    "ignition",
+    [
+      ["1", "v12"],
+      ["2", "batteryNeg"],
+      ["3", "ignition"],
+      ["4", "headGround"],
+    ],
+    {
+      codes: "06x 905 115 · 0 221 604 800",
+      dwell: "2,8 ms",
+      from: FT,
+    },
+  ),
+  part(
+    "coil-onix",
+    "ignition",
+    [
+      ["A", "headGround"],
+      ["B", "batteryNeg"],
+      ["C", "ignition"],
+      ["D", "v12"],
+    ],
+    {
+      codes: "12611424",
+      dwell: "4,5 ms",
+      from: FT,
+    },
+  ),
+  part(
+    "coil-gol",
+    "ignition",
+    [
+      ["1", "batteryNeg"],
+      ["2", "ignition"],
+      ["3", "headGround"],
+      ["4", "v12"],
+    ],
+    {
+      codes: "030905110B · 030905110D",
+      dwell: "2,8 ms",
+      from: FT,
+    },
+  ),
+  part(
+    "coil-marea",
+    "ignition",
+    [
+      ["1", "ignitionPower"],
+      ["2", "batteryNeg"],
+      ["3", "v12"],
+    ],
+    {
+      codes: "0 221 504 014 · 0 221 504 460",
+      from: FT,
+    },
+  ),
+  part(
+    "coil-corsa",
+    "ignition",
+    [
+      ["A", "ignition23"],
+      ["B", "ignition14"],
+      ["C", "batteryNeg"],
+      ["D", "v12"],
+    ],
+    {
+      codes: "DF20013 · 10450424",
+      dwell: "2,0 ms (14 V)",
+      from: FT,
+    },
+  ),
+  part(
+    "coil-corsa-square",
+    "ignition",
+    [
+      ["1", "v12"],
+      ["2", "batteryNeg"],
+      ["3", "ignition14"],
+      ["4", "ignition23"],
+    ],
+    {
+      from: FT,
+    },
+  ),
+  part(
+    "coil-golf",
+    "ignition",
+    [
+      ["1", "ignition14"],
+      ["2", "v12"],
+      ["3", "ignition23"],
+      ["4", "batteryNeg"],
+    ],
+    {
+      codes: "032 905 106 B/D · F000ZS0210",
+      from: FT,
+    },
+  ),
+  part(
+    "coil-celta",
+    "ignition",
+    [
+      ["A", "ignitionPower"],
+      ["B", "v12"],
+      ["C", "ignitionPower"],
+    ],
+    {
+      codes: "F000ZS0213 · 0 221 503 011",
+      from: OT,
+    },
+  ),
+  part(
+    "coil-vr6",
+    "ignition",
+    [
+      ["1", "headGround"],
+      ["2", "ignition16"],
+      ["3", "ignition34"],
+      ["4", "ignition25"],
+      ["5", "v12"],
+    ],
+    { codes: "021905106", from: OT },
+  ),
+  part(
+    "distributor",
+    "ignition",
+    [
+      ["+", "v12"],
+      ["S", "signal"],
+      ["-", "sensorNeg"],
+    ],
+    { from: OT },
+  ),
+
+  part("injector-ev1", "injection", [
+    ["1", "v12"],
+    ["2", "command"],
+  ]),
+  part("injector-ev6", "injection", [
+    ["1", "v12"],
+    ["2", "command"],
+  ]),
+  part("pump", "injection", [
+    ["+", "positive"],
+    ["-", "negative"],
+  ]),
+  part(
+    "flex",
+    "injection",
+    [
+      ["1", "v12"],
+      ["2", "sensorNeg"],
+      ["3", "signal"],
+    ],
+    {
+      codes: "13577429 · AEM 30-2200",
+      from: FT,
+    },
+  ),
+
+  part(
+    "crank-vr",
+    "sensors",
+    [
+      ["1", "signal"],
+      ["2", "signalNeg"],
+      ["3", "shield"],
+    ],
+    { from: FT },
+  ),
+  part(
+    "crank-hall",
+    "sensors",
+    [
+      ["1", "v5"],
+      ["2", "signal"],
+      ["3", "sensorNeg"],
+    ],
+    { from: FT },
+  ),
+  part(
+    "cam-hall",
+    "sensors",
+    [
+      ["1", "v5"],
+      ["2", "signal"],
+      ["3", "sensorNeg"],
+    ],
+    { from: FT },
+  ),
+  part(
+    "tps-gol",
+    "sensors",
+    [
+      ["1", "sensorNeg"],
+      ["2", "v5"],
+      ["3", "signal"],
+    ],
+    { codes: "PF2C · PF6C", from: FT },
+  ),
+  part(
+    "tps-corsa",
+    "sensors",
+    [
+      ["A", "v5"],
+      ["B", "sensorNeg"],
+      ["C", "signal"],
+    ],
+    { from: OT },
+  ),
+  part(
+    "map",
+    "sensors",
+    [
+      ["1", "v5"],
+      ["2", "sensorNeg"],
+      ["3", "signal"],
+    ],
+    { codes: "DS1740", from: FT },
+  ),
+  part("temperature", "sensors", [
+    ["1", "signal"],
+    ["2", "sensorNeg"],
+  ]),
+  part(
+    "lambda",
+    "sensors",
+    [
+      ["1", "pumpCurrent"],
+      ["2", "virtualGround"],
+      ["3", "heaterNeg"],
+      ["4", "heaterPos"],
+      ["5", "trim"],
+      ["6", "nernst"],
+    ],
+    { codes: "LSU 4.9", from: "Bosch" },
+  ),
+  part(
+    "speed",
+    "sensors",
+    [
+      ["1", "v12"],
+      ["2", "signal"],
+      ["3", "sensorNeg"],
+    ],
+    { codes: "DS2509", from: FT },
+  ),
+  part("pressure", "sensors", [
+    ["1", "signal"],
+    ["2", "negative"],
+  ]),
+
+  part(
+    "idle-pwm",
+    "actuators",
+    [
+      ["1", "v12"],
+      ["2", "command"],
+    ],
+    { codes: "0280140516", from: FT },
+  ),
+  part(
+    "idle-step",
+    "actuators",
+    [
+      ["A", "stepper"],
+      ["B", "stepper"],
+      ["C", "stepper"],
+      ["D", "stepper"],
+    ],
+    {
+      codes: "93.214.071 · ICD00124",
+      from: FT,
+    },
+  ),
+  part("fan", "actuators", [
+    ["+", "positive"],
+    ["-", "negative"],
+  ]),
+  part("starter", "actuators", [
+    ["30", "positive"],
+    ["50", "command"],
+  ]),
+  part("alternator", "actuators", [["B+", "positive"]]),
+  part("compressor", "actuators", [
+    ["+", "positive"],
+    ["-", "negative"],
+  ]),
+  part("key", "actuators", [
+    ["30", "positive"],
+    ["15", "v12"],
+  ]),
+];
+
+export const PART_GROUPS: readonly PartGroup[] = ["ignition", "injection", "sensors", "actuators"];
+
+export const partOf = (style: string | undefined): Part | undefined => PARTS.find((p) => p.id === style);

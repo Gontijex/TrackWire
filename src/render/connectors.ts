@@ -11,6 +11,8 @@ export interface ConnectorSymbol {
   labelKey: string;
   /** distance from the origin to the nose, used to place the node label */
   tip: number;
+  /** how far it spreads to each side of its axis; about 20 when not said */
+  half?: number;
   /** `pins` is how many cavities its table has, for a body that shows them */
   draw(group: SVGGElement, pins?: number): void;
   /** hidden symbols stay drawable but do not appear in the menus */

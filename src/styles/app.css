@@ -930,8 +930,34 @@ body {
 
 /* ---------------- gallery of looks ---------------- */
 
+.looks__shelf {
+  border-top: 1px solid var(--border-soft);
+}
+.looks__face {
+  display: block;
+  width: 100%;
+  margin: 0 auto 8px;
+}
+.looks__pins {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 4px 0 8px;
+  font-size: 12px;
+}
+.looks__pins dt {
+  font-weight: 700;
+}
+.looks__pins dd {
+  margin: 0;
+}
+.looks .btn[aria-pressed="true"] {
+  border-color: var(--accent);
+}
 .looks__title {
-  margin: 14px 0 6px;
+  padding: 10px 0 8px;
+  cursor: pointer;
+  font-weight: 600;
   font-size: 12px;
   color: var(--txt-dim);
 }

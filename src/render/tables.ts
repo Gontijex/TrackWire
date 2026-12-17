@@ -15,7 +15,7 @@ const MAX_COL = 360;
  * Index of the column holding wire colours. Swatches are drawn only there: a
  * cell reading "rosso" in a prose column stays prose.
  */
-function colorColumn(t: Table): number | undefined {
+export function colorColumn(t: Table): number | undefined {
   return tableColumns(t).color;
 }
 
