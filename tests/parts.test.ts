@@ -91,6 +91,30 @@ describe("a boot left off", () => {
   });
 });
 
+describe("the face of a fuse and relay box", () => {
+  const box = (rows: string[][], extra: object = {}) =>
+    normalizeDoc({
+      nodes: [{ id: "c", x: 0, y: 0, kind: "connector", name: "CX", style: "fusebox", ...extra }],
+      tables: [{ id: "t", node: "c", x: 0, y: 0, kind: "table", rows }],
+    });
+
+  it("counts the places the table uses, and keeps a bigger box when one was picked", () => {
+    const rows = [["Rele3pino86"], ["Fusivel12saida"], ["VIA2"], ["ENTRADA"]];
+    expect(faceOf(box(rows), box(rows).nodes[0]!)).toMatchObject({
+      layout: "box",
+      size: { relays: 3, fuses: 12, studs: 2 },
+    });
+    const big = box(rows, { box: { relays: 8, fuses: 20, studs: 0 } });
+    expect(faceOf(big, big.nodes[0]!)!.size).toEqual({ relays: 8, fuses: 20, studs: 2 });
+  });
+
+  it("keeps a box size that is whole and within what is sold", () => {
+    const doc = box([], { box: { relays: 99, fuses: -3, studs: 2.6 } });
+    expect(doc.nodes[0]!.box).toEqual({ relays: 16, fuses: 0, studs: 3 });
+    expect(box([], { box: { relays: 0, fuses: 0, studs: 0 } }).nodes[0]!.box).toBeUndefined();
+  });
+});
+
 describe("the face of a connector", () => {
   it("is there for a part before it has a table, in the arrangement it is known by", () => {
     const doc = normalizeDoc({

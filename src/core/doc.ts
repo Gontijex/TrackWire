@@ -1,5 +1,5 @@
 import { DOC_VERSION } from "./types";
-import type { Artwork, DocMeta, HarnessDoc, HNode, Inline, Point, Segment, Table } from "./types";
+import type { Artwork, DocMeta, HarnessDoc, HNode, Inline, Point, Segment, Table, BoxSize } from "./types";
 import { CATALOG_KINDS, catalogWidth, syncCatalogs } from "./catalog";
 import { normalizeDefaults } from "./defaults";
 import { normalizeExemptColors } from "./exempt";
@@ -66,6 +66,20 @@ const num = (v: unknown, fallback = 0): number => {
  * It also accepts documents written before the format carried a version
  * field, and files edited by hand.
  */
+/** Places a box can be bought with; past these it is a drawing mistake, not a box. */
+export const BOX_LIMITS = { relays: 16, fuses: 60, studs: 24 } as const;
+
+function normalizeBox(raw: unknown): BoxSize | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const src = raw as Record<string, unknown>;
+  const count = (key: keyof BoxSize): number => {
+    const v = Math.round(Number(src[key]));
+    return Number.isFinite(v) ? Math.max(0, Math.min(BOX_LIMITS[key], v)) : 0;
+  };
+  const size = { relays: count("relays"), fuses: count("fuses"), studs: count("studs") };
+  return size.relays + size.fuses + size.studs ? size : undefined;
+}
+
 export function normalizeDoc(input: unknown): HarnessDoc {
   const raw = (typeof input === "object" && input !== null ? input : {}) as Partial<HarnessDoc>;
   const doc = emptyDoc();
@@ -116,6 +130,8 @@ export function normalizeDoc(input: unknown): HarnessDoc {
     if (src.bootOff === true) node.bootOff = true;
     if (str(src.face)) node.face = str(src.face);
     if (src.showFace === true) node.showFace = true;
+    const size = normalizeBox(src.box);
+    if (size) node.box = size;
     doc.nodes.push(node);
   }
   normalizeMates(doc);

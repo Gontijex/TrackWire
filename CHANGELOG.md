@@ -31,6 +31,9 @@ All notable changes to this project are documented here. The format follows
 - **Battery clamps** and **throttle bodies**, by cable or electronic, among the parts,
   with LSU 4.2 and narrowband sensors, VVT, VTEC and nitrous solenoids, ABS wheel
   sensors and a traction control knob, in a new Chassis and extras shelf.
+- **Fuse and relay boxes of any size.** Pick a box as sold, or count out its relays, fuses
+  and bolted places: its face shows every place, with each terminal in the colour of
+  its wire.
 - **A ground symbol**: an eye with the earth sign, for where a cable is bolted down.
 - **Size of the connectors**, one setting for the whole drawing.
 

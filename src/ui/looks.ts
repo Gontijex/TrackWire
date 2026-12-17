@@ -19,8 +19,9 @@ import { PART_GROUPS, PARTS, partOf, type Part, type PartGroup } from "@/core/pa
 import { cavityTableFor } from "@/core/factories";
 import { snapTo } from "@/core/geometry";
 import { uid } from "@/core/ids";
+import { BOX_LIMITS } from "@/core/doc";
 import { shieldTogether, unshield } from "@/core/shield";
-import type { Artwork, HarnessDoc, HNode, Table } from "@/core/types";
+import type { Artwork, HarnessDoc, HNode, Table, BoxSize } from "@/core/types";
 import { drawJunctionBoot } from "@/render/boot";
 import { type ConnectorSymbol, connectorSymbol, visibleConnectorSymbols } from "@/render/connectors";
 import { COVERS, coverLayers, drawCover, toggleCover } from "@/render/covers";
@@ -210,7 +211,7 @@ function faceSection(app: AppContext, host: HTMLElement, node: HNode): void {
   svg.setAttribute("class", "looks__face");
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", t("looks.face"));
-  const size = drawFace(el("g", {}, svg), face.layout, face.cavities, faceFrom);
+  const size = drawFace(el("g", {}, svg), face.layout, face.cavities, faceFrom, face.size);
   svg.setAttribute("viewBox", `${-size.w / 2 - 4} ${-size.h / 2 - 6} ${size.w + 8} ${size.h + 10}`);
   // a two-way would otherwise fill the panel
   svg.style.maxWidth = `${Math.round(size.w * 2.6)}px`;
@@ -243,7 +244,62 @@ function faceSection(app: AppContext, host: HTMLElement, node: HNode): void {
   );
   bar.append(show);
   inside.append(bar);
-  note(inside, t(partOf(node.style)?.face === face.layout ? "looks.faceKnown" : "looks.faceHint"));
+  if (face.size) boxControls(app, inside, node, face.size);
+  if (!face.size)
+    note(inside, t(partOf(node.style)?.face === face.layout ? "looks.faceKnown" : "looks.faceHint"));
+}
+
+/** Boxes as they are sold: picking one sets how many places its face has. */
+const BOX_PRESETS: readonly { key: string; size: BoxSize }[] = [
+  { key: "relays2", size: { relays: 2, fuses: 0, studs: 0 } },
+  { key: "r4f6", size: { relays: 4, fuses: 6, studs: 0 } },
+  { key: "r6f6", size: { relays: 6, fuses: 6, studs: 0 } },
+  { key: "r8f20", size: { relays: 8, fuses: 20, studs: 0 } },
+  { key: "r11f12", size: { relays: 11, fuses: 12, studs: 0 } },
+  { key: "f6", size: { relays: 0, fuses: 6, studs: 0 } },
+  { key: "f12", size: { relays: 0, fuses: 12, studs: 0 } },
+  { key: "bus6", size: { relays: 0, fuses: 0, studs: 6 } },
+  { key: "bus8", size: { relays: 0, fuses: 0, studs: 8 } },
+  { key: "battery5", size: { relays: 0, fuses: 0, studs: 5 } },
+];
+
+/** How many relays, fuses and bolted places the box has: from a list, or counted out. */
+function boxControls(app: AppContext, host: HTMLElement, node: HNode, size: BoxSize): void {
+  const { t } = app;
+  const set = (next: BoxSize): void =>
+    editNode(app, node.id, (n) => {
+      n.box = { ...next };
+      if (n.face && n.face !== "box") delete n.face;
+    });
+  const presets = document.createElement("div");
+  presets.className = "stack looks__bar";
+  for (const p of BOX_PRESETS) {
+    const b = action(t(`box.${p.key}`), () => set(p.size));
+    b.setAttribute(
+      "aria-pressed",
+      String(p.size.relays === size.relays && p.size.fuses === size.fuses && p.size.studs === size.studs),
+    );
+    presets.append(b);
+  }
+  host.append(presets);
+  const counts = document.createElement("div");
+  counts.className = "looks__counts";
+  for (const key of ["relays", "fuses", "studs"] as const) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.max = String(BOX_LIMITS[key]);
+    input.value = String(size[key]);
+    input.addEventListener("change", () => {
+      const v = Math.max(0, Math.min(BOX_LIMITS[key], Math.round(Number(input.value)) || 0));
+      set({ ...size, [key]: v });
+    });
+    label.append(t(`box.${key}`), input);
+    counts.append(label);
+  }
+  host.append(counts);
+  note(host, t("box.hint"));
 }
 
 /** What the guide says of a part: its codes, its coil time and what each pin is for. */

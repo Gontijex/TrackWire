@@ -57,6 +57,15 @@ export interface HNode {
   face?: string;
   /** Its face is drawn on the sheet, beyond its nose. */
   showFace?: boolean;
+  /** What a fuse or relay box holds, as bought: its face is drawn with this many places. */
+  box?: BoxSize;
+}
+
+export interface BoxSize {
+  relays: number;
+  fuses: number;
+  /** bolted places for heavy cables: a bus bar's ways, a battery box's strip fuses */
+  studs: number;
 }
 
 export interface Segment {

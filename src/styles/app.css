@@ -950,6 +950,21 @@ body {
   width: 128px;
   height: 32px;
 }
+.looks__counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.looks__counts label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+}
+.looks__counts input {
+  width: 100%;
+}
 .looks__boot {
   padding: 8px 0 0;
   border-top: 1px solid var(--border-soft);

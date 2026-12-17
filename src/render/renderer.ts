@@ -739,7 +739,7 @@ export class Renderer implements RendererApi {
     const face = node.showFace ? faceOf(doc, node) : null;
     if (!face) return 0;
     const g = el("g", { "data-ent": "node", "data-id": node.id, style: "cursor:move" }, parent);
-    const size = drawFace(g, face.layout, face.cavities);
+    const size = drawFace(g, face.layout, face.cavities, "wires", face.size);
     const along = Math.abs(Math.cos(angle)) * size.w + Math.abs(Math.sin(angle)) * size.h;
     const d = tipOf(doc, node) + 8 + along / 2;
     g.setAttribute("transform", `translate(${node.x - Math.cos(angle) * d},${node.y - Math.sin(angle) * d})`);

@@ -1,7 +1,7 @@
 import { tableForNode } from "@/core/doc";
 import { colorsOf } from "@/core/colors";
 import { partOf } from "@/core/parts";
-import type { HarnessDoc, HNode, Table } from "@/core/types";
+import type { BoxSize, HarnessDoc, HNode, Table } from "@/core/types";
 import { FLAT, box, dot } from "./flat";
 import { colorColumn } from "./tables";
 import { el, text } from "./svg";
@@ -26,6 +26,7 @@ export const FACE_LAYOUTS: readonly FaceLayout[] = [
   { id: "double", labelKey: "face.double" },
   { id: "triple", labelKey: "face.triple" },
   { id: "round", labelKey: "face.round" },
+  { id: "box", labelKey: "face.box" },
 ];
 
 export interface Cavity {
@@ -94,6 +95,7 @@ export function faceLayoutOf(node: HNode, n: number): string {
   if (node.face && FACE_LAYOUTS.some((l) => l.id === node.face)) return node.face;
   const known = partOf(node.style)?.face;
   if (known) return known;
+  if (node.style === "fusebox" || node.style === "relay") return "box";
   if (node.style.startsWith("round")) return "round";
   if (node.style === "ecu" || n > 20) return "triple";
   return n > 5 || (n === 4 && node.style.startsWith("sealed")) ? "double" : "row";
@@ -125,7 +127,9 @@ export function drawFace(
   layout: string,
   cavities: readonly Cavity[],
   from: "wires" | "mouth" = "wires",
+  places?: BoxSize,
 ): { w: number; h: number } {
+  if (layout === "box") return drawBox(g, cavities, from, places);
   const spots = faceSpots(layout, cavities.length).map((s) => (from === "mouth" ? { x: -s.x, y: s.y } : s));
   const oval = layout === "oval";
   const w = Math.max(...spots.map((s) => Math.abs(s.x))) * 2 + CELL + (oval ? 34 : 14);
@@ -197,12 +201,244 @@ export function drawFace(
 const NO_PLUG = new Set(["lug", "ring", "battery", "part-battery-pos", "part-battery-neg"]);
 
 /** The face of a connector: from its cavity table, or else from the part it is. */
-export function faceOf(doc: HarnessDoc, node: HNode): { layout: string; cavities: Cavity[] } | null {
+export function faceOf(
+  doc: HarnessDoc,
+  node: HNode,
+): { layout: string; cavities: Cavity[]; size?: BoxSize } | null {
   if (node.kind !== "connector" || node.style === "splice" || NO_PLUG.has(node.style)) return null;
   const table = tableForNode(doc, node.id);
   const cavities = table?.rows.length
     ? cavitiesOf(table)
     : (partOf(node.style)?.pins.map(([label]): Cavity => ({ label, colors: [] })) ?? []);
   if (!cavities.length) return null;
-  return { layout: faceLayoutOf(node, cavities.length), cavities };
+  const layout = faceLayoutOf(node, cavities.length);
+  return layout === "box" ? { layout, cavities, size: boxSize(node, cavities) } : { layout, cavities };
+}
+
+/* ---------------- fuse and relay boxes ---------------- */
+
+/**
+ * A fuse or relay box is not a grid of cavities: it is relays, fuse blades and
+ * bolted places, each with its own terminals. The cavity table names them in
+ * the way people write them, `Rele1pino86`, `Fusivel3saida`, `VIA2`, and each
+ * terminal takes the colour of its wire; places with nothing in them are drawn
+ * empty, so the face shows the box that was bought and not only what is used.
+ */
+const RELAY = /^(?:rel[eé]|relay|r)\s*(\d+)\s*(?:pino|pin|[.\-_ ])?\s*(30|85|86|87a?)$/i;
+const FUSE = /^(?:fus[ií]vel|fuse|f)\s*(\d+)\s*[.\-_ ]?\s*(entrada|sa[ií]da|in|out)?$/i;
+const STUD = /^(?:via|posi[cç][aã]o|pos|way|borne|stud)\s*[.\-_ ]?\s*(\d+)$/i;
+const MAIN = /^(?:entrada|positivo|input|in|bat|b\+|\+)$/i;
+
+interface BoxParts {
+  relays: Map<number, Map<string, Cavity>>;
+  fuses: Map<number, { in?: Cavity; out?: Cavity }>;
+  studs: Map<number, Cavity>;
+  main: Cavity[];
+  rest: Cavity[];
+}
+
+function boxParts(cavities: readonly Cavity[]): BoxParts {
+  const parts: BoxParts = { relays: new Map(), fuses: new Map(), studs: new Map(), main: [], rest: [] };
+  for (const cavity of cavities) {
+    const label = cavity.label.trim();
+    let m = RELAY.exec(label);
+    if (m) {
+      const relay = parts.relays.get(+m[1]!) ?? new Map<string, Cavity>();
+      relay.set(m[2]!.toLowerCase(), cavity);
+      parts.relays.set(+m[1]!, relay);
+      continue;
+    }
+    if ((m = FUSE.exec(label))) {
+      const fuse = parts.fuses.get(+m[1]!) ?? {};
+      if (/^(sa|out)/i.test(m[2] ?? "")) fuse.out = cavity;
+      else fuse.in = cavity;
+      parts.fuses.set(+m[1]!, fuse);
+      continue;
+    }
+    if ((m = STUD.exec(label))) parts.studs.set(+m[1]!, cavity);
+    else if (MAIN.test(label)) parts.main.push(cavity);
+    else parts.rest.push(cavity);
+  }
+  return parts;
+}
+
+/** As many places as the table uses, unless the box was said to be bigger. */
+export function boxSize(node: HNode, cavities: readonly Cavity[]): BoxSize {
+  const parts = boxParts(cavities);
+  const most = (m: Map<number, unknown>): number => Math.max(0, ...m.keys());
+  return {
+    relays: Math.max(node.box?.relays ?? 0, most(parts.relays)),
+    fuses: Math.max(node.box?.fuses ?? 0, most(parts.fuses)),
+    studs: Math.max(node.box?.studs ?? 0, most(parts.studs)),
+  };
+}
+
+/** Blade colours by rating, so a row of them looks like a row of fuses. */
+const BLADES = ["#e5534b", "#5f8fe0", "#e8c547", "#63b878", "#f0a63c", "#9b7fd4"];
+const RELAY_CELL = 42;
+const RELAY_PITCH = 50;
+const FUSE_PITCH = 16;
+const STUD_PITCH = 24;
+
+function drawBox(
+  g: Element,
+  cavities: readonly Cavity[],
+  from: "wires" | "mouth",
+  given?: BoxSize,
+): { w: number; h: number } {
+  const parts = boxParts(cavities);
+  const most = (m: Map<number, unknown>): number => Math.max(0, ...m.keys());
+  const size = {
+    relays: Math.max(given?.relays ?? 0, most(parts.relays)),
+    fuses: Math.max(given?.fuses ?? 0, most(parts.fuses)),
+    studs: Math.max(given?.studs ?? 0, most(parts.studs)),
+  };
+  const flip = from === "mouth" ? -1 : 1;
+  const fill = (c: Cavity | undefined): string => c?.colors[0] ?? FLAT.hole;
+  const label = (x: number, y: number, t: string, sizePx: number, on?: Cavity): void =>
+    void text(
+      flip * x,
+      y,
+      t,
+      {
+        "font-size": sizePx,
+        "font-weight": 700,
+        "text-anchor": "middle",
+        fill: on?.colors[0] ? "#111111" : FLAT.pale,
+        ...(on?.colors[0] ? { stroke: "#ffffff", "stroke-width": 1.8, "paint-order": "stroke" } : {}),
+      },
+      g,
+    );
+  const terminal = (x: number, y: number, w: number, h: number, c: Cavity | undefined): void => {
+    box(g, flip * x - w / 2, y - h / 2, w, h, fill(c), 1.5);
+    const tracer = c?.colors[1];
+    if (tracer) box(g, flip * x - w / 2, y, w, h / 2, tracer, 1);
+  };
+
+  // rows of each kind, as wide as a box of that many would be
+  const rows = (
+    n: number,
+    per: number,
+    pitch: number,
+    place: (i: number, x: number, y: number) => void,
+    rowH: number,
+    top: number,
+  ): void => {
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / per);
+      const inRow = Math.min(per, n - r * per);
+      place(i + 1, ((i % per) - (inRow - 1) / 2) * pitch, top + r * rowH + rowH / 2);
+    }
+  };
+  const studRow = size.studs + parts.main.length;
+  const widths = [
+    Math.min(studRow, 10) * STUD_PITCH,
+    Math.min(size.relays, 4) * RELAY_PITCH,
+    Math.min(size.fuses, 10) * FUSE_PITCH,
+    Math.min(parts.rest.length, 10) * PITCH,
+  ];
+  const w = Math.max(70, ...widths) + 20;
+  const sections: { h: number; draw: (top: number) => void }[] = [];
+  const tall = (n: number, per: number, rowH: number): number => Math.ceil(n / per) * rowH;
+  if (studRow)
+    sections.push({
+      h: tall(studRow, 10, 26),
+      draw: (top) =>
+        rows(
+          studRow,
+          10,
+          STUD_PITCH,
+          (i, x, y) => {
+            const main = i <= parts.main.length ? parts.main[i - 1] : undefined;
+            const c = main ?? parts.studs.get(i - parts.main.length);
+            dot(g, flip * x, y, 9, main ? FLAT.brass : FLAT.steel);
+            dot(g, flip * x, y, 6.5, fill(c));
+            if (c?.colors[1])
+              el(
+                "path",
+                { d: `M${flip * x - 6.5},${y} A6.5,6.5 0 0 0 ${flip * x + 6.5},${y} Z`, fill: c.colors[1] },
+                g,
+              );
+            label(x, y + 2.5, main ? "+" : String(i - parts.main.length), 7, c);
+          },
+          26,
+          top,
+        ),
+    });
+  if (size.relays)
+    sections.push({
+      h: tall(size.relays, 4, RELAY_PITCH + 6),
+      draw: (top) =>
+        rows(
+          size.relays,
+          4,
+          RELAY_PITCH,
+          (i, x, y) => {
+            const pins = parts.relays.get(i);
+            box(g, flip * x - RELAY_CELL / 2, y - RELAY_CELL / 2, RELAY_CELL, RELAY_CELL, FLAT.slate, 4);
+            // ISO mini relay seen from the wires: 87 at the top, 30 at the bottom, the coil either side
+            const at: [string, number, number, number, number][] = [
+              ["87", 0, -14, 20, 7],
+              ["30", 0, 14, 20, 7],
+              ["85", -14, 0, 7, 18],
+              ["86", 14, 0, 7, 18],
+              ["87a", 0, 0, 12, 6],
+            ];
+            for (const [pin, dx, dy, tw, th] of at) {
+              const c = pins?.get(pin);
+              terminal(x + dx, y + dy, tw, th, c);
+              label(x + dx, y + dy + 2, pin, pin === "87a" ? 4.2 : 5.2, c);
+            }
+            label(x, y + RELAY_CELL / 2 + 8, `R${i}`, 7);
+          },
+          RELAY_PITCH + 6,
+          top,
+        ),
+    });
+  if (size.fuses)
+    sections.push({
+      h: tall(size.fuses, 10, 36),
+      draw: (top) =>
+        rows(
+          size.fuses,
+          10,
+          FUSE_PITCH,
+          (i, x, y) => {
+            const fuse = parts.fuses.get(i);
+            terminal(x, y - 9, 10, 7, fuse?.in);
+            box(g, flip * x - 6, y - 5, 12, 10, BLADES[(i - 1) % BLADES.length]!, 2);
+            terminal(x, y + 9, 10, 7, fuse?.out);
+            label(x, y + 21, String(i), 6.5);
+          },
+          36,
+          top,
+        ),
+    });
+  if (parts.rest.length)
+    sections.push({
+      h: tall(parts.rest.length, 10, PITCH + 2),
+      draw: (top) =>
+        rows(
+          parts.rest.length,
+          10,
+          PITCH,
+          (i, x, y) => {
+            const c = parts.rest[i - 1]!;
+            box(g, flip * x - CELL / 2, y - CELL / 2, CELL, CELL, c.colors[0] ?? FLAT.slate, 3);
+            label(x, y + 2.6, short(c.label), 6, c);
+          },
+          PITCH + 2,
+          top,
+        ),
+    });
+
+  const h = 12 + sections.reduce((sum, sec) => sum + sec.h + 8, 0);
+  box(g, -w / 2, -h / 2, w, h, FLAT.steel, 6);
+  box(g, -w / 2 + 3, -h / 2 + 3, w - 6, h - 6, FLAT.ink, 4);
+  let y = -h / 2 + 10;
+  for (const sec of sections) {
+    sec.draw(y);
+    y += sec.h + 8;
+  }
+  return { w, h };
 }
