@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { PARTS } from "@/core/parts";
+import { ECU_PINOUTS, SENSOR_PINOUTS } from "@/core/pinouts";
+
+describe("pinouts from the manuals", () => {
+  it("gives every ECU pin once, with a function and a source", () => {
+    for (const p of ECU_PINOUTS) {
+      const pins = p.pins.map(([pin]) => pin);
+      expect(new Set(pins).size, p.id).toBe(pins.length);
+      for (const [, func] of p.pins) expect(func.trim(), p.id).not.toBe("");
+      expect(p.source, p.id).not.toBe("");
+    }
+  });
+
+  it("has the pin counts the manuals give", () => {
+    const count = (id: string): number => ECU_PINOUTS.find((p) => p.id === id)?.pins.length ?? 0;
+    expect(count("fueltech-ft450-a")).toBe(26);
+    expect(count("fueltech-ft300")).toBe(24);
+    expect(count("octtane-t1-g3")).toBe(35);
+    expect(count("megasquirt-ms3x")).toBe(37);
+  });
+
+  it("ties every sensor pinout to parts that exist, with one signal pin", () => {
+    const ids = new Set(PARTS.map((p) => p.id));
+    for (const s of SENSOR_PINOUTS) {
+      for (const part of s.parts) expect(ids.has(part), `${s.id} → ${part}`).toBe(true);
+      expect(s.pins.filter(([, role]) => role === "signal").length, s.id).toBe(1);
+    }
+  });
+});

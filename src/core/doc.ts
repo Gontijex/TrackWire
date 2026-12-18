@@ -175,6 +175,7 @@ export function normalizeDoc(input: unknown): HarnessDoc {
     if ((FACINGS as readonly string[]).includes(str(src.facing))) node.facing = src.facing;
     if (str(src.finish)) node.finish = str(src.finish);
     if (src.bootOff === true) node.bootOff = true;
+    if (typeof src.pinout === "string" && src.pinout) node.pinout = src.pinout.slice(0, 60);
     if (str(src.face)) node.face = str(src.face);
     if (src.showFace === true) node.showFace = true;
     const size = normalizeBox(src.box);

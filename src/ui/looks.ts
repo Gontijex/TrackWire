@@ -16,6 +16,8 @@ import {
   tableForNode,
 } from "@/core/doc";
 import { PART_GROUPS, PARTS, partOf, type Part, type PartGroup } from "@/core/parts";
+import { ECU_PINOUTS, ecuPinout, sensorPinoutsFor } from "@/core/pinouts";
+import { tableColumns } from "@/core/doc";
 import { cavityTableFor } from "@/core/factories";
 import { snapTo } from "@/core/geometry";
 import { uid } from "@/core/ids";
@@ -311,12 +313,39 @@ function boxControls(app: AppContext, host: HTMLElement, node: HNode, size: BoxS
 /** What the guide says of a part: its codes, its coil time and what each pin is for. */
 function partSheet(app: AppContext, host: HTMLElement, node: HNode, part: Part): void {
   const { t } = app;
-  const inside = shelf(host, "pinout", `${t("looks.pinout")}: ${t(part.labelKey)}`, true);
+  const variants = sensorPinoutsFor(part.id);
+  const chosen = variants.find((v) => v.id === node.pinout);
+  const pins = chosen?.pins ?? part.pins;
+  const inside = shelf(host, "pinout", `${t("looks.pinout")}: ${chosen?.name ?? t(part.labelKey)}`, true);
   const facts = [part.codes, part.dwell && `${t("looks.dwell")} ${part.dwell}`].filter(Boolean).join(" · ");
-  if (facts) note(inside, facts);
+  if (facts && !chosen) note(inside, facts);
+
+  // which real sensor it is: the same drawing has its pins in another order on another car
+  if (variants.length) {
+    const pick = document.createElement("select");
+    pick.className = "looks__select";
+    pick.setAttribute("aria-label", t("looks.sensorPinout"));
+    const add = (value: string, label: string): void => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      option.selected = value === (chosen?.id ?? "");
+      pick.append(option);
+    };
+    add("", t("looks.sensorPinout.catalog"));
+    for (const v of variants) add(v.id, v.name);
+    pick.addEventListener("change", () =>
+      editNode(app, node.id, (n) => {
+        if (pick.value) n.pinout = pick.value;
+        else delete n.pinout;
+      }),
+    );
+    inside.append(pick);
+  }
+
   const list = document.createElement("dl");
   list.className = "looks__pins";
-  for (const [pin, role] of part.pins) {
+  for (const [pin, role] of pins) {
     const term = document.createElement("dt");
     term.textContent = pin;
     const what = document.createElement("dd");
@@ -324,29 +353,107 @@ function partSheet(app: AppContext, host: HTMLElement, node: HNode, part: Part):
     list.append(term, what);
   }
   inside.append(list);
+  const rows = pins.map(([pin, role]) => [pin, t(`pin.${role}`), ""] as const);
   if (!tableForNode(app.doc, node.id))
-    inside.append(action(t("looks.fillTable"), () => void tableFromPart(app, node.id, part)));
-  note(inside, part.from ? t("looks.pinoutFrom", { source: part.from }) : t("looks.pinoutCommon"));
+    inside.append(action(t("looks.fillTable"), () => void fillTable(app, node.id, rows)));
+  else if (chosen) inside.append(action(t("looks.applyPinout"), () => void fillTable(app, node.id, rows)));
+  const from = chosen?.source ?? part.from;
+  note(inside, from ? t("looks.pinoutFrom", { source: from }) : t("looks.pinoutCommon"));
 }
 
-/** Gives a connector a cavity table with the pins of a part, each with what it is for. */
-function tableFromPart(app: AppContext, nodeId: string, part: Part): void {
+/** The ready pinouts of engine computers, from their makers' manuals. */
+function ecuSection(app: AppContext, host: HTMLElement, node: HNode): void {
+  const { t } = app;
+  const inside = shelf(host, "ecu-pinout", t("looks.ecuPinout"), true);
+  const pick = document.createElement("select");
+  pick.className = "looks__select";
+  pick.setAttribute("aria-label", t("looks.ecuPinout"));
+  for (const p of ECU_PINOUTS) {
+    const option = document.createElement("option");
+    option.value = p.id;
+    option.textContent = `${p.brand} ${p.model} · ${p.connector}`;
+    pick.append(option);
+  }
+  const about = document.createElement("p");
+  about.className = "muted small";
+  const tell = (): void => {
+    const p = ecuPinout(pick.value);
+    about.textContent = p
+      ? [
+          t("looks.ecuPinout.count", { n: p.pins.length }),
+          p.caveat,
+          t("looks.pinoutFrom", { source: p.source }),
+        ]
+          .filter(Boolean)
+          .join(" ")
+      : "";
+  };
+  pick.addEventListener("change", tell);
+  tell();
+  inside.append(
+    pick,
+    about,
+    action(t("looks.ecuPinout.apply"), () => {
+      const p = ecuPinout(pick.value);
+      if (p)
+        fillTable(
+          app,
+          node.id,
+          // the maker's wire colour rides along with the function, as a note: it
+          // tells the harness apart, it is not the colour the user has to run
+          p.pins.map(
+            ([pin, func, color]) =>
+              [pin, color ? `${func} · ${t("looks.ecuWire", { color })}` : func, ""] as const,
+          ),
+        );
+    }),
+  );
+  note(inside, t("looks.ecuPinout.keeps"));
+}
+
+/**
+ * Puts pins in a connector's table, making the table if it has none. A pin
+ * already there keeps where it goes and what it carries; it gets the new
+ * function; rows for pins the list does not have stay if they are wired, so
+ * applying a pinout never cuts a wire.
+ */
+function fillTable(
+  app: AppContext,
+  nodeId: string,
+  pins: readonly (readonly [string, string, string])[],
+): void {
   let made = "";
   let far = false;
   app.store.edit((doc) => {
     const node = findNode(doc, nodeId);
     if (!node) return;
-    const table = cavityTableFor(app.t, node, doc.wireUnit);
-    const notes = table.head!.length - 1;
-    table.rows = part.pins.map(([pin, role]) => {
-      const row = table.head!.map(() => "");
-      row[0] = pin;
-      row[notes] = app.t(`pin.${role}`);
+    let table = tableForNode(doc, nodeId);
+    if (!table) {
+      table = cavityTableFor(app.t, node, doc.wireUnit);
+      table.rows = [];
+      far = placeTable(app, doc, table);
+      made = table.id;
+    }
+    const head = table.head ?? [];
+    const cols = tableColumns(table);
+    const pinCol = cols.cavity ?? 0;
+    const funcCol = cols.func ?? head.length - 1;
+    const old = new Map(table.rows.map((r) => [String(r[pinCol] ?? "").trim(), r]));
+    const rows = pins.map(([pin, func, color]) => {
+      const row = old.get(pin)?.slice() ?? head.map(() => "");
+      old.delete(pin);
+      row[pinCol] = pin;
+      row[funcCol] = func;
+      if (color && cols.color !== undefined && !String(row[cols.color] ?? "").trim()) row[cols.color] = color;
       return row;
     });
-    far = placeTable(app, doc, table);
-    made = table.id;
-  }, "part-table");
+    const wired = (r: string[]): boolean =>
+      cols.dest !== undefined &&
+      !!String(r[cols.dest] ?? "").trim() &&
+      String(r[cols.dest]).trim() !== "n.c.";
+    for (const row of old.values()) if (wired(row)) rows.push(row);
+    table.rows = rows;
+  }, "pinout");
   if (far && made) tellPlacedFar(app, made);
 }
 
@@ -383,7 +490,11 @@ function placePart(app: AppContext, part: Part): void {
     node.name = nextName(doc, "C");
     id = node.id;
   }, "part");
-  tableFromPart(app, id, part);
+  fillTable(
+    app,
+    id,
+    part.pins.map(([pin, role]) => [pin, app.t(`pin.${role}`), ""] as const),
+  );
   app.store.select({ type: "node", id });
   // put down from far away it would be a speck among the rest
   if (app.store.view.k < 0.6) app.renderer.zoomBy(0.8 / app.store.view.k);
@@ -505,6 +616,7 @@ function connectorSection(app: AppContext, host: HTMLElement, node: HNode): void
   faceSection(app, host, node);
   const part = partOf(node.style);
   if (part) partSheet(app, host, node, part);
+  if (node.style === "ecu") ecuSection(app, host, node);
 
   if (table && (table.housing || namesATermination(table))) note(host, t("looks.fromHousing"));
   else {

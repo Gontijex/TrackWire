@@ -53,6 +53,8 @@ export interface HNode {
   finish?: string;
   /** The boot of a connector is left off, and which one it was is kept for putting it back. */
   bootOff?: boolean;
+  /** which real sensor's pins it has, from the pinout list */
+  pinout?: string;
   /** How the cavities of a connector are laid out on its face, when said rather than guessed. */
   face?: string;
   /** Its face is drawn on the sheet, beyond its nose. */

@@ -12,6 +12,12 @@ All notable changes to this project are documented here. The format follows
   named: Select, Branch, Connector, Splice, Label, Wall, Grommet, Zone and Erase.
   Pick one and click on the drawing; a connector or a splice clicked onto a
   branch grows on a short stub, as a breakout is drawn. Keys C, E and T.
+- **ECU pinouts.** An ECU connector offers ready pinouts copied from the makers'
+  manuals (FuelTech FT450 and FT300/FT250, Octtane T1 G3, MegaSquirt MS3X,
+  Pro Tune PR440): one click fills its table, and wired pins keep their wires.
+- **Which sensor it is.** TPS, crank and cam sensors can be set to a real
+  sensor's pin order (VW, GM, Fiat, Bosch, Siemens, Ford, Delphi), from the
+  Octtane tables, and the table follows.
 - **PS-10B pressure sensor** (FuelTech, 0-10 bar, 1-5 V, fed with 12 V): oil,
   fuel, water or boost.
 - **Breakouts while drawing.** Starting or ending a branch on another branch
