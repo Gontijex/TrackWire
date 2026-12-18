@@ -640,7 +640,8 @@ export function renderTopbar(app: AppContext, host: HTMLElement): void {
     // where the browser cannot keep a link to a file there is nothing to name, reload or autosave
     // with no file linked, Reload has nothing to read: it only shows once there is one
     reload.hidden = !file.supported || !file.attached;
-    fileTag.hidden = !file.supported;
+    // nor is there a name to show: "no file" told nothing that Save does not
+    fileTag.hidden = !file.supported || !file.attached;
     if (!file.supported) return;
     const tip = file.stale
       ? t("topbar.reload.stale")
