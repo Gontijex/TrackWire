@@ -193,6 +193,7 @@ export class Store {
       segment: this.doc.segments,
       inline: this.doc.inlines,
       table: this.doc.tables,
+      area: this.doc.areas ?? [],
     } as const;
     const exists = (s: Selection): boolean => pools[s.type].some((e: { id: string }) => e.id === s.id);
     this.also = this.also.filter(exists);

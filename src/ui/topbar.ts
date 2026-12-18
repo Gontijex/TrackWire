@@ -359,6 +359,10 @@ export function renderTopbar(app: AppContext, host: HTMLElement): void {
   };
 
   // lit while the file on disk has been changed by something other than this window
+  // undo sits with saving: both are about what happens to the work, and they
+  // are the two things reached for most
+  const undo = button({ iconName: "undo", tip: t("topbar.undo.tip"), onClick: run(app, "edit.undo") });
+  const redo = button({ iconName: "redo", tip: t("topbar.redo.tip"), onClick: run(app, "edit.redo") });
   const reload = button({
     label: t("topbar.reload"),
     iconName: "reload",
@@ -389,6 +393,8 @@ export function renderTopbar(app: AppContext, host: HTMLElement): void {
         variant: "primary",
         collapsible: true,
       }),
+      undo,
+      redo,
       reload,
       fileTag,
     ),
@@ -410,35 +416,39 @@ export function renderTopbar(app: AppContext, host: HTMLElement): void {
     ]);
 
   /**
-   * The unit wire sizes are written in. It sits with the drawing tools because
-   * it changes what the tables say, and it shows the unit in force: pressing
-   * the other one converts every size in the drawing.
+   * Everything about wires that is not drawing them, under one word: the unit
+   * sizes are written in, what new wires start with, and joining wires by name.
+   * Three icons nobody could read become one button that says what it is about.
    */
-  const unitMenu = (ev: MouseEvent): void =>
-    dropdown(
-      ev.currentTarget as HTMLElement,
-      WIRE_UNITS.map((unit) => ({
+  const wiresMenu = (ev: MouseEvent): void =>
+    dropdown(ev.currentTarget as HTMLElement, [
+      { header: t("topbar.unit") },
+      ...WIRE_UNITS.map((unit) => ({
         label: (wireUnitOf(store.doc) === unit ? "● " : "○ ") + unitLabel(unit),
         run: run(app, unit === "awg" ? "doc.unitAwg" : "doc.unitMm2"),
       })),
-    );
-  const unitButton = button({
-    label: unitLabel(wireUnitOf(store.doc)),
+      { separator: true },
+      { label: t("topbar.defaults"), run: run(app, "doc.defaults") },
+      { label: t("cmd.autoLinkAll"), run: run(app, "doc.autolink") },
+    ]);
+  const wiresButton = button({
+    label: `${t("topbar.wires")} · ${unitLabel(wireUnitOf(store.doc))}`,
     iconName: "wire",
-    tip: t("topbar.unit.tip"),
-    onClick: unitMenu,
+    tip: t("topbar.wires.tip"),
+    onClick: wiresMenu,
     menu: true,
-  });
-
-  const defaultsButton = button({
-    iconName: "sliders",
-    tip: t("topbar.defaults.tip"),
-    onClick: run(app, "doc.defaults"),
   });
 
   nav.append(
     group(
       t("topbar.section.draw"),
+      button({
+        label: t("topbar.branch"),
+        iconName: "branch",
+        tip: `${t("topbar.branch.tip")}`,
+        onClick: run(app, "tool.branch"),
+        collapsible: true,
+      }),
       button({
         label: t("topbar.insert"),
         iconName: "plus",
@@ -448,29 +458,17 @@ export function renderTopbar(app: AppContext, host: HTMLElement): void {
         collapsible: true,
       }),
       button({
-        label: t("topbar.branch"),
-        iconName: "branch",
-        tip: `${t("topbar.branch")} (B)`,
-        onClick: run(app, "tool.branch"),
-        collapsible: true,
-      }),
-      button({
         label: t("topbar.looks"),
         iconName: "looks",
         tip: t("topbar.looks.tip"),
         onClick: run(app, "view.looks"),
         collapsible: true,
       }),
-      unitButton,
-      defaultsButton,
+      wiresButton,
     ),
   );
 
   /* ---------------- editing ---------------- */
-
-  const undo = button({ iconName: "undo", tip: t("topbar.undo.tip"), onClick: run(app, "edit.undo") });
-  const redo = button({ iconName: "redo", tip: t("topbar.redo.tip"), onClick: run(app, "edit.redo") });
-  nav.append(group(t("topbar.section.edit"), undo, redo));
 
   /* ---------------- harness check ---------------- */
 
@@ -488,13 +486,7 @@ export function renderTopbar(app: AppContext, host: HTMLElement): void {
   checkBadge.setAttribute("aria-hidden", "true");
   checkButton.appendChild(checkBadge);
 
-  nav.append(
-    group(
-      t("topbar.section.check"),
-      checkButton,
-      button({ iconName: "link", tip: t("cmd.autoLinkAll"), onClick: run(app, "doc.autolink") }),
-    ),
-  );
+  nav.append(group(t("topbar.section.check"), checkButton));
 
   /* ---------------- view ---------------- */
 
@@ -550,7 +542,13 @@ export function renderTopbar(app: AppContext, host: HTMLElement): void {
         collapsible: true,
       }),
       button({ iconName: "zoomOut", tip: `${t("cmd.zoomOut")} (-)`, onClick: run(app, "view.zoomOut") }),
-      button({ iconName: "fit", tip: `${t("topbar.fit")} (F)`, onClick: run(app, "view.fit") }),
+      button({
+        label: t("topbar.fit.short"),
+        iconName: "fit",
+        tip: `${t("topbar.fit")} (F)`,
+        onClick: run(app, "view.fit"),
+        collapsible: true,
+      }),
       button({ iconName: "zoomIn", tip: `${t("cmd.zoomIn")} (+)`, onClick: run(app, "view.zoomIn") }),
       snap,
       square,
@@ -633,14 +631,15 @@ export function renderTopbar(app: AppContext, host: HTMLElement): void {
   };
 
   const syncUnit = (): void => {
-    const label = unitButton.querySelector("span");
-    if (label) label.textContent = unitLabel(wireUnitOf(store.doc));
+    const label = wiresButton.querySelector("span");
+    if (label) label.textContent = `${t("topbar.wires")} · ${unitLabel(wireUnitOf(store.doc))}`;
   };
 
   const syncFile = (): void => {
     const { file } = app;
     // where the browser cannot keep a link to a file there is nothing to name, reload or autosave
-    reload.hidden = !file.supported;
+    // with no file linked, Reload has nothing to read: it only shows once there is one
+    reload.hidden = !file.supported || !file.attached;
     fileTag.hidden = !file.supported;
     if (!file.supported) return;
     const tip = file.stale

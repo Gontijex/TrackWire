@@ -19,9 +19,11 @@ import { PART_GROUPS, PARTS, partOf, type Part, type PartGroup } from "@/core/pa
 import { cavityTableFor } from "@/core/factories";
 import { snapTo } from "@/core/geometry";
 import { uid } from "@/core/ids";
+import { AREA_KINDS, deleteEntity, findArea } from "@/core/doc";
+import { newArea } from "@/render/areas";
 import { BOX_LIMITS } from "@/core/doc";
 import { shieldTogether, unshield } from "@/core/shield";
-import type { Artwork, HarnessDoc, HNode, Table, BoxSize } from "@/core/types";
+import type { Artwork, HarnessDoc, HNode, Table, BoxSize, Area } from "@/core/types";
 import { drawJunctionBoot } from "@/render/boot";
 import { type ConnectorSymbol, connectorSymbol, visibleConnectorSymbols } from "@/render/connectors";
 import { COVER_PAIRS, COVERS, coverLayers, coverOutline, drawCover, toggleCover } from "@/render/covers";
@@ -644,6 +646,11 @@ function render(app: AppContext, host: HTMLElement): void {
   const node =
     picked?.type === "node" ? findNode(doc, picked.id) : table ? nodeForTable(doc, table) : undefined;
   const seg = picked?.type === "segment" ? findSegment(doc, picked.id) : undefined;
+  const area = picked?.type === "area" ? findArea(doc, picked.id) : undefined;
+  if (area) {
+    areaSection(app, body, area);
+    return;
+  }
 
   if (node?.kind === "connector" && node.style !== "splice") connectorSection(app, body, node);
   else if (node?.kind === "connector") {
@@ -710,6 +717,7 @@ function render(app: AppContext, host: HTMLElement): void {
     note(body, t("looks.pick"));
     for (const group of PART_GROUPS)
       section(body, t(`partGroup.${group}`), partTiles(app, group, undefined), false);
+    section(body, t("looks.areas"), areaTiles(app), true);
   }
 
   // a branch end is where a breakout carries on from; anywhere else it is a new one
@@ -731,6 +739,116 @@ function render(app: AppContext, host: HTMLElement): void {
     })),
     node?.kind !== "connector",
   );
+}
+
+/* ---------------- walls, holes and parts of the car ---------------- */
+
+const AREA_COLORS = ["#0b7d6f", "#7b8894", "#c47f00", "#c0392b", "#2f6fd0", "#4c9a52"];
+
+function areaPicture(kind: Area["kind"]): SVGSVGElement {
+  return picture((g) => {
+    if (kind === "wall") {
+      el("rect", { x: -30, y: -4, width: 60, height: 8, fill: "#8d99a3" }, g);
+      el("circle", { cx: 12, cy: 0, r: 6, fill: palette().paper, stroke: "#e0a400", "stroke-width": 3 }, g);
+    } else if (kind === "grommet")
+      el("circle", { cx: 0, cy: 0, r: 9, fill: palette().paper, stroke: "#e0a400", "stroke-width": 4 }, g);
+    else
+      el(
+        "rect",
+        {
+          x: -26,
+          y: -12,
+          width: 52,
+          height: 24,
+          rx: 5,
+          fill: "#0b7d6f",
+          "fill-opacity": 0.12,
+          stroke: "#0b7d6f",
+          "stroke-width": 2,
+          "stroke-dasharray": "5 3",
+        },
+        g,
+      );
+  }, "-32 -16 64 32");
+}
+
+/** One press puts a wall, a grommet or a zone in the middle of the view, picked to be moved. */
+function areaTiles(app: AppContext): Tile[] {
+  const { t, store } = app;
+  return AREA_KINDS.map((kind) => ({
+    label: t(`area.${kind}`),
+    on: false,
+    picture: areaPicture(kind),
+    pick: () => {
+      const id = uid("ar");
+      store.edit((d) => {
+        d.areas = [...(d.areas ?? []), newArea(kind, viewCenter(app), id, t(`area.${kind}.label`))];
+      }, "area");
+      store.select({ type: "area", id });
+    },
+  }));
+}
+
+function areaSection(app: AppContext, host: HTMLElement, area: Area): void {
+  const { t, store } = app;
+  const change = (fn: (a: Area) => void): void => {
+    store.edit((d) => {
+      const own = findArea(d, area.id);
+      if (own) fn(own);
+    }, "area");
+  };
+  const inside = shelf(host, "area", t(`area.${area.kind}`), true);
+  const name = document.createElement("label");
+  name.className = "looks__field";
+  const input = document.createElement("input");
+  input.value = area.label;
+  input.maxLength = 60;
+  input.addEventListener("change", () => change((a) => void (a.label = input.value.slice(0, 60))));
+  name.append(t("area.name"), input);
+  inside.append(name);
+  const counts = document.createElement("div");
+  counts.className = "looks__counts";
+  for (const key of area.kind === "grommet" ? (["w"] as const) : (["w", "h"] as const)) {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "number";
+    box.min = "10";
+    box.step = "10";
+    box.value = String(Math.round(area[key]));
+    box.addEventListener("change", () => {
+      const v = Math.max(10, Math.round(Number(box.value)) || 10);
+      change((a) => {
+        a[key] = v;
+        if (a.kind === "grommet") a.h = v;
+      });
+    });
+    label.append(t(area.kind === "grommet" ? "area.size" : `area.${key}`), box);
+    counts.append(label);
+  }
+  inside.append(counts);
+  if (area.kind !== "grommet") {
+    const colors = document.createElement("div");
+    colors.className = "stack looks__bar";
+    for (const c of AREA_COLORS) {
+      const b = action("", () => change((a) => void (a.color = c)));
+      b.style.background = c;
+      b.style.width = "28px";
+      b.setAttribute("aria-label", c);
+      b.setAttribute("aria-pressed", String((area.color ?? "") === c));
+      colors.append(b);
+    }
+    inside.append(colors);
+  }
+  const bar = document.createElement("div");
+  bar.className = "stack looks__bar";
+  bar.append(
+    action(t("area.delete"), () => {
+      store.edit((d) => deleteEntity(d, "area", area.id), "area");
+      store.select(null);
+    }),
+  );
+  inside.append(bar);
+  note(inside, t("area.hint"));
 }
 
 /* ---------------- bringing a picture in ---------------- */

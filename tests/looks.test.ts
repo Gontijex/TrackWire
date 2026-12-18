@@ -8,6 +8,7 @@ import {
   nodeDegree,
   normalizeDoc,
   splitSegment,
+  deleteEntity,
 } from "@/core/doc";
 import { visibleConnectorSymbols } from "@/render/connectors";
 import { COVERS, coverLayers, toggleCover } from "@/render/covers";
@@ -132,5 +133,31 @@ describe("coverings one over another", () => {
 
   it("pass over a name a newer version may have written", () => {
     expect(coverLayers("braid+kevlar+loom").map((c) => c.id)).toEqual(["braid", "loom"]);
+  });
+});
+
+describe("walls, grommets and zones", () => {
+  it("keep only kinds and sizes that can be drawn, each id once", () => {
+    const doc = normalizeDoc({
+      areas: [
+        { id: "w", kind: "wall", x: 0, y: 0, w: 900, h: 40, label: "FIREWALL", color: "#123" },
+        { id: "w", kind: "zone", x: 0, y: 0, w: 10, h: 10, label: "again" },
+        { id: "g", kind: "grommet", x: 5, y: 5, w: 2, h: 2, label: "G", color: "url(#x)" },
+        { id: "z", kind: "cloud", x: 0, y: 0, w: 10, h: 10, label: "" },
+        { id: "n", kind: "zone", x: "a", y: 0, w: 10, h: 10 },
+      ],
+    });
+    expect(doc.areas!.map((a) => [a.id, a.kind, a.w, a.color])).toEqual([
+      ["w", "wall", 900, "#123"],
+      ["g", "grommet", 10, undefined],
+    ]);
+  });
+
+  it("go when deleted, and leave no empty list behind", () => {
+    const doc = normalizeDoc({
+      areas: [{ id: "g", kind: "grommet", x: 0, y: 0, w: 120, h: 120, label: "" }],
+    });
+    deleteEntity(doc, "area", "g");
+    expect("areas" in doc).toBe(false);
   });
 });

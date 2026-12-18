@@ -16,12 +16,14 @@ import {
   segmentPath,
   segmentsOf,
   tableForNode,
+  findArea,
 } from "@/core/doc";
 import { alongPolyline, clamp, dist, readableAngle } from "@/core/geometry";
 import type { Store } from "@/core/store";
 import type { HarnessDoc, HNode, Inline, Point, Rect, Segment, Selection, Viewport } from "@/core/types";
 import type { Translate } from "@/i18n";
 import { drawJunctionBoot } from "./boot";
+import { drawAreas } from "./areas";
 import { coverLayers, coverOutline, coverThrough, drawCover } from "./covers";
 import { drawConnectorFinish, drawJunctionFinish, drawSpliceFinish, elbowOf } from "./finishes";
 import { drawFace, faceOf } from "./faces";
@@ -242,10 +244,23 @@ export class Renderer implements RendererApi {
     });
     world.insertBefore(gGrid, this.tableLayer);
 
+    // zones lie under everything, the grid excepted: they hold things, and
+    // must not take the clicks meant for them. A drawing without any has no
+    // layer for them.
+    const pickedArea = !exporting && this.store.selection?.type === "area" ? this.store.selection.id : null;
+    if (doc.areas?.some((a) => a.kind === "zone")) {
+      const gZones = el("g", {});
+      world.insertBefore(gZones, this.tableLayer ?? null);
+      drawAreas(doc, gZones, pickedArea, ["zone"]);
+    }
+
     // layer order is the visual contract: whatever comes later covers
     const gTables = (this.tableLayer ??= el("g", {}, world));
     const gSegOuter = el("g", {}, world);
     const gSegInner = el("g", {}, world);
+    // a wall and the hole in it sit over the branches that go through them,
+    // so they can be taken hold of where a branch crosses
+    const gWalls = el("g", {}, world);
     const gBoot = el("g", {}, world);
     const gJunctions = el("g", {}, world);
     // Strands run over the bundle and over the junction boots, so a wire is
@@ -303,6 +318,7 @@ export class Renderer implements RendererApi {
       gone.remove();
     }
     for (const seg of doc.segments) this.drawSegment(doc, seg, gSegOuter, gSegInner, gSegLabels);
+    if (doc.areas?.length) drawAreas(doc, gWalls, pickedArea, ["wall", "grommet"]);
     this.drawBends(doc, gSegOuter, gSegInner);
     if (!exporting) drawWirePreview(doc, this.store.selection, gStrands, this.sight());
     for (const node of doc.nodes)
@@ -1084,6 +1100,10 @@ export class Renderer implements RendererApi {
         w: Math.max(...xs) - Math.min(...xs) + 20,
         h: Math.max(...ys) - Math.min(...ys) + 20,
       };
+    }
+    if (selection.type === "area") {
+      const area = findArea(doc, selection.id);
+      return area ? { x: area.x - 10, y: area.y - 10, w: area.w + 20, h: area.h + 20 } : null;
     }
     if (selection.type === "inline") {
       const inline = findInline(doc, selection.id);

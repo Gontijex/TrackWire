@@ -1,5 +1,16 @@
 import { DOC_VERSION } from "./types";
-import type { Artwork, DocMeta, HarnessDoc, HNode, Inline, Point, Segment, Table, BoxSize } from "./types";
+import type {
+  Artwork,
+  DocMeta,
+  HarnessDoc,
+  HNode,
+  Inline,
+  Point,
+  Segment,
+  Table,
+  BoxSize,
+  Area,
+} from "./types";
 import { CATALOG_KINDS, catalogWidth, syncCatalogs } from "./catalog";
 import { normalizeDefaults } from "./defaults";
 import { normalizeExemptColors } from "./exempt";
@@ -80,6 +91,40 @@ function normalizeBox(raw: unknown): BoxSize | undefined {
   return size.relays + size.fuses + size.studs ? size : undefined;
 }
 
+export const AREA_KINDS = ["wall", "grommet", "zone"] as const;
+
+/** Areas with a kind this version knows and a size it can draw; anything else is dropped. */
+function normalizeAreas(raw: unknown): Area[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: Area[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const a = item as Record<string, unknown>;
+    const kind = AREA_KINDS.find((k) => k === a.kind);
+    const id = typeof a.id === "string" ? a.id : "";
+    const n = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    const [x, y, w, h] = [n(a.x), n(a.y), n(a.w), n(a.h)];
+    if (!kind || !id || seen.has(id) || x === null || y === null || w === null || h === null) continue;
+    seen.add(id);
+    const area: Area = {
+      id,
+      kind,
+      x,
+      y,
+      w: Math.max(10, w),
+      h: Math.max(10, h),
+      label: typeof a.label === "string" ? a.label.slice(0, 60) : "",
+    };
+    if (typeof a.color === "string" && /^#[0-9a-f]{3,8}$/i.test(a.color)) area.color = a.color;
+    out.push(area);
+  }
+  return out;
+}
+
+export const findArea = (doc: HarnessDoc, id: string): Area | undefined =>
+  doc.areas?.find((a) => a.id === id);
+
 export function normalizeDoc(input: unknown): HarnessDoc {
   const raw = (typeof input === "object" && input !== null ? input : {}) as Partial<HarnessDoc>;
   const doc = emptyDoc();
@@ -95,6 +140,8 @@ export function normalizeDoc(input: unknown): HarnessDoc {
   if (scale !== 1) doc.symbolScale = clamp(scale, SYMBOL_SCALE.min, SYMBOL_SCALE.max);
   const art = normalizeArt(raw.art);
   if (art.length) doc.art = art;
+  const areas = normalizeAreas(raw.areas);
+  if (areas.length) doc.areas = areas;
 
   const meta = (typeof raw.meta === "object" && raw.meta !== null ? raw.meta : {}) as Partial<DocMeta>;
   doc.meta = {
@@ -1069,6 +1116,9 @@ export function deleteEntity(doc: HarnessDoc, type: string, id: string): void {
     doc.inlines = doc.inlines.filter((i) => i.id !== id);
   } else if (type === "table") {
     doc.tables = doc.tables.filter((t) => t.id !== id);
+  } else if (type === "area") {
+    doc.areas = doc.areas?.filter((a) => a.id !== id);
+    if (!doc.areas?.length) delete doc.areas;
   }
   normalizeConnectors(doc);
   normalizeMates(doc);

@@ -11,6 +11,7 @@ import {
   addInline,
   createJunction,
   deleteEntity,
+  findArea,
   findInline,
   findNode,
   findSegment,
@@ -114,6 +115,21 @@ function itemsForTarget(app: AppContext, target: Selection, world: Point, cell?:
         : backgroundItems(app, world);
     case "inline":
       return findInline(app.doc, target.id) ? inlineItems(app, target.id) : backgroundItems(app, world);
+    case "area":
+      return findArea(app.doc, target.id)
+        ? [
+            { label: app.t("menu.drawnAs"), run: () => openLooks(app) },
+            { separator: true },
+            {
+              label: app.t("area.delete"),
+              danger: true,
+              run: () => {
+                app.store.edit((d) => deleteEntity(d, "area", target.id), "area");
+                app.store.select(null);
+              },
+            },
+          ]
+        : backgroundItems(app, world);
     case "table":
       return findTable(app.doc, target.id)
         ? tableItems(app, target.id, cell?.row, cell?.col)

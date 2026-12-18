@@ -20,6 +20,7 @@ import {
   findTable,
   nodeDegree,
   segmentPath,
+  findArea,
 } from "@/core/doc";
 import { clamp, projectPolyline, snapTo } from "@/core/geometry";
 import type { Store } from "@/core/store";
@@ -40,9 +41,9 @@ const TURN_AFTER = 12;
 const WHEEL_LINE_PX = 16;
 const WHEEL_PAGE_PX = 400;
 
-const ENTITY_TYPES: readonly string[] = ["node", "segment", "inline", "table"];
+const ENTITY_TYPES: readonly string[] = ["node", "segment", "inline", "table", "area"];
 
-type DragKind = "node" | "table" | "inline" | "bend";
+type DragKind = "node" | "table" | "inline" | "bend" | "area" | "areaSize";
 
 interface DragState {
   pointerId: number;
@@ -358,6 +359,26 @@ export function attachInteraction(opts: {
       return;
     }
 
+    // the corner of a picked wall or zone resizes it, and leaves it picked
+    const corner = ev.target instanceof Element ? ev.target.closest("[data-area-corner]") : null;
+    const sized = corner ? findArea(store.doc, corner.getAttribute("data-area-corner") ?? "") : undefined;
+    if (sized) {
+      drag = {
+        pointerId: ev.pointerId,
+        kind: "areaSize",
+        id: sized.id,
+        ox: 0,
+        oy: 0,
+        fx: sized.w,
+        fy: sized.h,
+        sx: ev.clientX,
+        sy: ev.clientY,
+        live: false,
+      };
+      svg.setPointerCapture(ev.pointerId);
+      return;
+    }
+
     const target = selectionFromTarget(ev.target);
     if (!target) {
       pan = {
@@ -390,6 +411,9 @@ export function attachInteraction(opts: {
       if (tb) drag = { ...base, kind: "table", ox: world.x - tb.x, oy: world.y - tb.y, fx: tb.x, fy: tb.y };
     } else if (target.type === "inline") {
       drag = { ...base, kind: "inline", ox: 0, oy: 0, fx: world.x, fy: world.y };
+    } else if (target.type === "area") {
+      const a = findArea(store.doc, target.id);
+      if (a) drag = { ...base, kind: "area", ox: world.x - a.x, oy: world.y - a.y, fx: a.x, fy: a.y };
     }
     if (drag) svg.setPointerCapture(ev.pointerId);
   };
@@ -423,6 +447,16 @@ export function attachInteraction(opts: {
         if (!bend) return;
         bend.x = snap(world.x);
         bend.y = snap(world.y);
+      } else if (state.kind === "area") {
+        const a = findArea(doc, state.id);
+        if (!a) return;
+        a.x = snap(world.x - state.ox);
+        a.y = snap(world.y - state.oy);
+      } else if (state.kind === "areaSize") {
+        const a = findArea(doc, state.id);
+        if (!a) return;
+        a.w = Math.max(60, snap(world.x - a.x));
+        a.h = Math.max(20, snap(world.y - a.y));
       } else if (state.kind === "table") {
         const tb = findTable(doc, state.id);
         if (!tb) return;

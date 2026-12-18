@@ -182,6 +182,23 @@ export interface DocMeta {
   date: string;
 }
 
+/**
+ * What the harness is laid out against: a wall it goes through, the hole in it,
+ * a part of the car it runs in. Drawn under everything, joined to nothing: it
+ * carries no wire and changes no length, it only says where things are.
+ */
+export interface Area {
+  id: string;
+  kind: "wall" | "grommet" | "zone";
+  /** top left corner; a grommet is the square round its hole */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label: string;
+  color?: string;
+}
+
 export interface HarnessDoc {
   version: number;
   meta: DocMeta;
@@ -200,6 +217,8 @@ export interface HarnessDoc {
    * somewhere else finds the schematic laid out the way it was left.
    */
   schematic?: Record<string, Point>;
+  /** Walls, holes and parts of the car the drawing is laid out against. */
+  areas?: Area[];
   /**
    * Every branch runs horizontally or vertically, cornering by itself wherever
    * its two ends do not line up.
@@ -244,7 +263,7 @@ export interface WireDefaults {
 /** Metric cross-section, or American Wire Gauge. */
 export type WireUnit = "mm2" | "awg";
 
-export type EntityType = "node" | "segment" | "inline" | "table";
+export type EntityType = "node" | "segment" | "inline" | "table" | "area";
 
 export interface Selection {
   type: EntityType;
