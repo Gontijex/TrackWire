@@ -17,7 +17,10 @@ describe("pinouts from the manuals", () => {
     expect(count("fueltech-ft450-a")).toBe(26);
     expect(count("fueltech-ft300")).toBe(24);
     expect(count("octtane-t1-g3")).toBe(35);
-    expect(count("megasquirt-ms3x")).toBe(37);
+    expect(count("fueltech-ft550-b")).toBe(26);
+    expect(count("megaspeed-ms3x-1")).toBe(35);
+    expect(count("megaspeed-ms3x-2")).toBe(35);
+    expect(count("megaspeed-ms2x")).toBe(35);
   });
 
   it("ties every sensor pinout to parts that exist, with one signal pin", () => {
