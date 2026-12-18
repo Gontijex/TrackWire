@@ -795,7 +795,7 @@ body {
 
 .menu {
   position: fixed;
-  z-index: 60;
+  z-index: 1000;
   min-width: 224px;
   max-height: 80vh;
   overflow-y: auto;
@@ -841,6 +841,13 @@ body {
 .menu__item:hover kbd {
   color: inherit;
   opacity: 0.75;
+}
+.menu__item--back {
+  color: var(--txt-muted, inherit);
+  font-weight: 600;
+}
+.menu__item[aria-haspopup] kbd {
+  font-size: 12px;
 }
 .menu__sep {
   height: 1px;
@@ -1834,5 +1841,85 @@ body {
     border: 0;
     border-radius: 0;
     box-shadow: none;
+  }
+}
+
+/* ---------------- tool rail of the sheet ---------------- */
+
+.toolrail {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+}
+.toolrail__btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 64px;
+  padding: 7px 2px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--txt);
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.toolrail__btn:hover {
+  background: var(--surface-3);
+}
+.toolrail__btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.toolrail__btn--erase[aria-pressed="true"] {
+  background: var(--red);
+  color: #fff;
+}
+.toolrail__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.toolrail__sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border-soft);
+}
+.canvas.is-placing .canvas__svg,
+.canvas.is-placing .canvas__svg * {
+  cursor: crosshair !important;
+}
+.canvas.is-erasing .canvas__svg [data-ent]:hover {
+  opacity: 0.45;
+}
+@media (max-width: 640px) {
+  .toolrail__btn {
+    width: 44px;
+  }
+  .toolrail__btn span {
+    display: none;
+  }
+}
+
+/* the tagline gives way first, before any tool has to wrap to a second row */
+@media (max-width: 1720px) {
+  .brand__sub,
+  .brand__name,
+  .topbar .zoomstep {
+    display: none;
   }
 }

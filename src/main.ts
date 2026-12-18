@@ -10,6 +10,7 @@ import { detectLocale, getLocale, locales, onLocaleChange, setLocale, t } from "
 import { Renderer } from "./render/renderer";
 import { SchematicRenderer } from "./render/schematic";
 import { attachInteraction } from "./ui/interaction";
+import { mountToolRail } from "./ui/toolrail";
 import type { Prefer } from "./core/rewire";
 import { attachSchematicInteraction } from "./ui/schematic";
 import { initViewMode, onViewModeChange, setViewMode, showsBoard, showsSchematic } from "./ui/viewmode";
@@ -372,6 +373,8 @@ attachInteraction({
     if (hit) editOnSheet(app, { ...hit, world: world_ });
   },
 });
+// the sheet's tools, down its left edge
+mountToolRail(app, svg.parentElement as HTMLElement, hint);
 
 attachSchematicInteraction({
   store,

@@ -11,8 +11,18 @@ import type { Point, Selection } from "@/core/types";
 
 export type MenuItem =
   | { label: string; run: () => void; danger?: boolean; disabled?: boolean; shortcut?: string }
+  | { label: string; items: MenuItem[]; disabled?: boolean }
   | { separator: true }
   | { header: string };
+
+/**
+ * A group of rarer entries behind one line: picking it shows them in place of
+ * the menu, with a way back at the top. A long menu becomes a short one whose
+ * first lines are the ones reached for, without hiding anything.
+ */
+export function submenu(label: string, items: MenuItem[]): MenuItem {
+  return { label, items };
+}
 
 /** Contesto passato a chi aggiunge voci al menù contestuale (plugin). */
 export interface MenuContext {
@@ -48,7 +58,13 @@ export function menuContributors(): MenuContributor[] {
 interface Entry {
   el: HTMLElement;
   run: () => void;
+  /** Opens a group instead of running: the menu stays up. */
+  opens?: boolean;
 }
+
+/** The menus the open one was reached from, for the way back. */
+let trail: { items: MenuItem[]; title: string }[] = [];
+let anchor = { x: 0, y: 0 };
 
 let host: HTMLDivElement | null = null;
 /** Only the entries that can really be picked: arrows skip headers and disabled items. */
@@ -59,6 +75,8 @@ let opener: HTMLElement | null = null;
 
 const isSeparator = (item: MenuItem): item is { separator: true } => "separator" in item;
 const isHeader = (item: MenuItem): item is { header: string } => "header" in item;
+const isGroup = (item: MenuItem): item is { label: string; items: MenuItem[]; disabled?: boolean } =>
+  "items" in item;
 
 export function isMenuOpen(): boolean {
   return host !== null;
@@ -77,6 +95,7 @@ function destroy(restoreFocus: boolean): void {
   host.remove();
   host = null;
   entries = [];
+  trail = [];
   activeIndex = -1;
   const previous = opener;
   opener = null;
@@ -94,14 +113,74 @@ export function openMenu(x: number, y: number, items: MenuItem[]): void {
   if (!list.length) return;
 
   opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  anchor = { x, y };
 
   const menu = document.createElement("div");
   menu.className = "menu";
   menu.setAttribute("role", "menu");
   menu.setAttribute("aria-label", t("menu.aria"));
   menu.tabIndex = -1;
+  document.body.append(menu);
+  host = menu;
+  fill(list);
+
+  window.addEventListener("pointerdown", onPointerDown, true);
+  window.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("wheel", onWheel, { capture: true, passive: true });
+  window.addEventListener("blur", onWindowBlur);
+
+  menu.focus({ preventScroll: true });
+}
+
+/** Puts a list of entries in the open menu, replacing what was there. */
+function fill(list: MenuItem[], title?: string): void {
+  const menu = host;
+  if (!menu) return;
+  menu.replaceChildren();
+  entries = [];
+  activeIndex = -1;
 
   let itemId = 0;
+  const addRow = (
+    label: string,
+    opts: { danger?: boolean; shortcut?: string; disabled?: boolean; more?: boolean; back?: boolean },
+    run: () => void,
+    opens = false,
+  ): void => {
+    const row = document.createElement("div");
+    row.className =
+      "menu__item" + (opts.danger ? " menu__item--danger" : "") + (opts.back ? " menu__item--back" : "");
+    row.setAttribute("role", "menuitem");
+    row.id = `menu-item-${itemId++}`;
+    const text = document.createElement("span");
+    text.textContent = label;
+    row.append(text);
+    if (opts.shortcut || opts.more) {
+      const kbd = document.createElement("kbd");
+      kbd.textContent = opts.more ? "▸" : (opts.shortcut ?? "");
+      row.append(kbd);
+    }
+    if (opts.more) row.setAttribute("aria-haspopup", "menu");
+    if (opts.disabled) {
+      row.setAttribute("aria-disabled", "true");
+    } else {
+      const entry: Entry = { el: row, run, opens };
+      const index = entries.length;
+      entries.push(entry);
+      row.addEventListener("click", () => activate(entry));
+      row.addEventListener("pointermove", () => setActive(index));
+    }
+    menu.append(row);
+  };
+
+  if (title !== undefined) {
+    addRow(`‹ ${t("menu.back")}`, { back: true }, () => goBack(), true);
+    const header = document.createElement("div");
+    header.className = "menu__header";
+    header.textContent = title;
+    menu.append(header);
+  }
+
   for (const item of list) {
     if (isSeparator(item)) {
       const sep = document.createElement("div");
@@ -117,44 +196,35 @@ export function openMenu(x: number, y: number, items: MenuItem[]): void {
       menu.append(header);
       continue;
     }
-
-    const row = document.createElement("div");
-    row.className = "menu__item" + (item.danger ? " menu__item--danger" : "");
-    row.setAttribute("role", "menuitem");
-    row.id = `menu-item-${itemId++}`;
-
-    const label = document.createElement("span");
-    label.textContent = item.label;
-    row.append(label);
-
-    if (item.shortcut) {
-      const kbd = document.createElement("kbd");
-      kbd.textContent = item.shortcut;
-      row.append(kbd);
+    if (isGroup(item)) {
+      const inner = tidy(item.items);
+      if (!inner.length) continue;
+      addRow(
+        item.label,
+        { more: true, disabled: item.disabled },
+        () => openGroup(list, title, item.label, inner),
+        true,
+      );
+      continue;
     }
-
-    if (item.disabled) {
-      row.setAttribute("aria-disabled", "true");
-    } else {
-      const entry: Entry = { el: row, run: item.run };
-      const index = entries.length;
-      entries.push(entry);
-      row.addEventListener("click", () => activate(entry));
-      row.addEventListener("pointermove", () => setActive(index));
-    }
-    menu.append(row);
+    addRow(item.label, item, item.run);
   }
 
-  document.body.append(menu);
-  host = menu;
-  place(x, y);
+  place(anchor.x, anchor.y);
+}
 
-  window.addEventListener("pointerdown", onPointerDown, true);
-  window.addEventListener("keydown", onKeyDown, true);
-  window.addEventListener("wheel", onWheel, { capture: true, passive: true });
-  window.addEventListener("blur", onWindowBlur);
+function openGroup(list: MenuItem[], title: string | undefined, label: string, inner: MenuItem[]): void {
+  trail.push({ items: list, title: title ?? "" });
+  fill(inner, label);
+  setActive(1);
+}
 
-  menu.focus({ preventScroll: true });
+function goBack(): boolean {
+  const previous = trail.pop();
+  if (!previous) return false;
+  fill(previous.items, trail.length ? previous.title : undefined);
+  setActive(0);
+  return true;
 }
 
 /** Toglie separatori iniziali, finali e ripetuti. */
@@ -216,6 +286,10 @@ function move(delta: number): void {
  * free and no element is left hanging on screen.
  */
 function activate(entry: Entry): void {
+  if (entry.opens) {
+    entry.run();
+    return;
+  }
   closeMenu();
   try {
     entry.run();
@@ -258,6 +332,21 @@ function onKeyDown(ev: KeyboardEvent): void {
     case "ArrowUp":
       stop(ev);
       move(-1);
+      return;
+    case "ArrowRight": {
+      const entry = entries[activeIndex];
+      if (entry?.opens && !entry.el.classList.contains("menu__item--back")) {
+        stop(ev);
+        activate(entry);
+      }
+      return;
+    }
+    case "ArrowLeft":
+    case "Backspace":
+      if (trail.length) {
+        stop(ev);
+        goBack();
+      } else if (ev.key === "Backspace") closeMenu();
       return;
     case "Home":
       stop(ev);

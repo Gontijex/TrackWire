@@ -9,6 +9,7 @@
 import {
   addBend,
   addInline,
+  connectNodes,
   createJunction,
   deleteEntity,
   findArea,
@@ -49,7 +50,7 @@ import {
   pickFreeTable,
 } from "./catalog";
 import { pickFreeColor } from "./colorpicker";
-import { menuContributors, openMenu } from "./menu";
+import { menuContributors, openMenu, submenu } from "./menu";
 import type { MenuItem } from "./menu";
 import { parseCsv } from "@/core/wirelist";
 import { TITLE_ROW } from "@/render/tables";
@@ -73,13 +74,20 @@ export function contextMenuItems(
   cell?: MenuCell,
 ): MenuItem[] {
   const items = target ? itemsForTarget(app, target, world, cell) : backgroundItems(app, world);
-  // Copying and pasting are about the pointer, not about what was clicked, so
-  // they belong to every menu and always at the end of it, in one place the eye
-  // learns rather than in four different ones.
+  // Deleting is always the last line, apart from the rest, so the hand going
+  // for anything else never lands on it. Copying and pasting come just before,
+  // in the same place in every menu.
+  const tail: MenuItem[] = [];
+  while (items.length) {
+    const last = items[items.length - 1];
+    if (last && "danger" in last && last.danger) tail.unshift(items.pop() as MenuItem);
+    else break;
+  }
   const both = clipboardItems(app, target, world);
   if (both.length) items.push({ separator: true }, ...both);
   const contributed = contributedItems(app, target, world);
   if (contributed.length) items.push({ separator: true }, ...contributed);
+  if (tail.length) items.push({ separator: true }, ...tail);
   return items;
 }
 
@@ -90,7 +98,7 @@ function clipboardItems(app: AppContext, target: Selection | null, world: Point)
   // the right click has already put what it hit into the selection, keeping any
   // group that was gathered around it, so the command copies exactly that
   const table = target?.type === "table" ? findTable(app.doc, target.id) : undefined;
-  if (target && !(table && (table.kind === "title" || isCatalog(table)))) {
+  if (target && target.type !== "area" && !(table && (table.kind === "title" || isCatalog(table)))) {
     const group = app.store.selected().length;
     items.push({
       label: group > 1 ? t("menu.copyMany", { n: group }) : t("menu.copy"),
@@ -118,7 +126,25 @@ function itemsForTarget(app: AppContext, target: Selection, world: Point, cell?:
     case "area":
       return findArea(app.doc, target.id)
         ? [
+            {
+              header:
+                findArea(app.doc, target.id)?.label ||
+                app.t(`area.${findArea(app.doc, target.id)?.kind ?? "zone"}`),
+            },
             { label: app.t("menu.drawnAs"), run: () => openLooks(app) },
+            {
+              label: app.t("menu.rename"),
+              run: () =>
+                void textFlow(
+                  app,
+                  "dialog.areaName",
+                  () => findArea(app.doc, target.id)?.label ?? "",
+                  (doc, value) => {
+                    const area = findArea(doc, target.id);
+                    if (area) area.label = value.trim();
+                  },
+                ),
+            },
             { separator: true },
             {
               label: app.t("area.delete"),
@@ -207,6 +233,17 @@ async function deleteConnectorFlow(
 function nodeItems(app: AppContext, id: string): MenuItem[] {
   const t = app.t;
   const items: MenuItem[] = [];
+  const self = findNode(app.doc, id);
+  const terminal = isTerminalNode(app.doc, id);
+  const what = self?.kind !== "connector" ? "junction" : self.style === "splice" ? "splice" : "connector";
+
+  // the name first: it says what the menu is about before anything is picked
+  items.push({
+    header:
+      what === "junction"
+        ? t(terminal ? "menu.head.end" : "menu.head.junction")
+        : `${t(what === "splice" ? "menu.head.splice" : "menu.head.connector")} ${self?.name ?? ""}`.trim(),
+  });
 
   // The action the group was gathered for comes first, and only while there is
   // a group: an entry that is greyed out nine times out of ten teaches nothing
@@ -222,45 +259,51 @@ function nodeItems(app: AppContext, id: string): MenuItem[] {
     const [a, b] = group as [string, string];
     items.push({ label: t("menu.mateConnectors"), run: () => mateFlow(app, a, b) });
   }
+  if (group.length > 1) items.push({ separator: true });
+
+  // what is reached for most: how it looks, its name, its table, a branch from it
+  items.push({
+    label: t(what === "junction" ? "menu.finish" : "menu.drawnAs"),
+    run: () => looksOf(app, { type: "node", id }),
+  });
+  if (what !== "junction") items.push({ label: t("menu.rename"), run: () => void renameFlow(app, id) });
+  const linked = what === "connector" ? tableForNode(app.doc, id) : undefined;
+  if (linked) {
+    items.push({
+      label: t("menu.selectLinkedTable"),
+      run: () => app.store.select({ type: "table", id: linked.id }),
+    });
+  }
+  items.push({ label: t("menu.branchFrom"), shortcut: "B", run: () => startBranchFrom(app, id) });
+
+  // what it is: only a branch end can be one of the three
+  if (terminal) {
+    const mark = (here: boolean): string => (here ? "● " : "○ ");
+    items.push({
+      label: t("menu.turnInto"),
+      items: [
+        { label: mark(what === "connector") + t("menu.connector"), run: () => void makeConnector(app, id) },
+        { label: mark(what === "splice") + t("menu.splice"), run: () => void makeSplice(app, id) },
+        { label: mark(what === "junction") + t("menu.junction"), run: () => void makeJunction(app, id) },
+      ],
+    });
+  }
+
+  // the rest, kept one step away
+  const more: MenuItem[] = [];
   const joined = mateOf(app.doc, id);
   if (joined) {
-    items.push({
+    more.push({
       label: t("menu.unmateConnector", { name: joined.name || t("validate.nodeUnnamed") }),
       run: () => editDoc(app, (doc) => void unmateConnector(doc, id), "unmate"),
     });
   }
-  if (items.length) items.push({ separator: true });
-
-  items.push({ label: t("menu.branchFrom"), shortcut: "B", run: () => startBranchFrom(app, id) });
-  items.push({ separator: true });
-
-  if (isTerminalNode(app.doc, id)) {
-    const self = findNode(app.doc, id);
-    const what = self?.kind !== "connector" ? "junction" : self.style === "splice" ? "splice" : "connector";
-    // the one it is now says so, as the list of colours does
-    const mark = (here: boolean): string => (here ? "● " : "○ ");
-
-    items.push({ header: t("menu.terminalHeader") });
-    items.push({
-      label: mark(what === "junction") + t("menu.junction"),
-      run: () => void makeJunction(app, id),
-    });
-    items.push({ label: mark(what === "splice") + t("menu.splice"), run: () => void makeSplice(app, id) });
-    items.push({
-      label: mark(what === "connector") + t("menu.connector"),
-      run: () => void makeConnector(app, id),
-    });
-    items.push({ separator: true });
-
-    // a junction at the end of a branch is a bare end: it has no look to choose
-    if (what !== "junction") {
-      items.push({ label: t("menu.drawnAs"), run: () => looksOf(app, { type: "node", id }) });
-      items.push({ separator: true });
-    }
-
-    // a plain junction has no name; the others are known by theirs
-    if (what !== "junction") items.push({ label: t("menu.rename"), run: () => void renameFlow(app, id) });
-    items.push({
+  if (what === "connector") {
+    if (linked) more.push({ label: t("menu.housing"), run: () => void assignHousing(app, linked.id) });
+    else more.push({ label: t("menu.createCavityTable"), run: () => createCavityTable(app, id) });
+  }
+  if (terminal) {
+    more.push({
       label: t("menu.noteRefs"),
       run: () =>
         void textFlow(
@@ -273,27 +316,22 @@ function nodeItems(app: AppContext, id: string): MenuItem[] {
           },
         ),
     });
-
-    // only a connector has a cavity table; a splice and a junction take none
-    if (what === "connector") {
-      const linked = tableForNode(app.doc, id);
-      if (linked) {
-        items.push({ label: t("menu.housing"), run: () => void assignHousing(app, linked.id) });
-        items.push({
-          label: t("menu.selectLinkedTable"),
-          run: () => app.store.select({ type: "table", id: linked.id }),
-        });
-      } else {
-        items.push({ label: t("menu.createCavityTable"), run: () => createCavityTable(app, id) });
-      }
-    }
-    items.push({ separator: true });
   }
+  more.push({ label: t("menu.coordinates"), run: () => void coordinatesFlow(app, id) });
+  items.push(submenu(t("menu.more"), more));
 
-  if (!isTerminalNode(app.doc, id))
-    items.push({ label: t("menu.finish"), run: () => looksOf(app, { type: "node", id }) });
-  items.push({ label: t("menu.coordinates"), run: () => void coordinatesFlow(app, id) });
-  items.push({ label: t("menu.deleteNode"), danger: true, run: () => removeEntity(app, "node", id) });
+  items.push({ separator: true });
+  items.push({
+    label: t(
+      what === "connector"
+        ? "menu.deleteConnector"
+        : what === "splice"
+          ? "menu.deleteSplice"
+          : "menu.deleteNode",
+    ),
+    danger: true,
+    run: () => removeEntity(app, "node", id),
+  });
   return items;
 }
 
@@ -512,7 +550,11 @@ function createCavityTable(app: AppContext, id: string): void {
 
 function segmentItems(app: AppContext, id: string, world: Point): MenuItem[] {
   const t = app.t;
+  const seg = findSegment(app.doc, id);
+  const len = seg?.len.trim();
   return [
+    { header: len ? t("menu.head.branchLen", { len }) : t("menu.head.branch") },
+    { label: t("menu.cover"), run: () => looksOf(app, { type: "segment", id }) },
     {
       label: t("menu.length"),
       run: () =>
@@ -526,27 +568,50 @@ function segmentItems(app: AppContext, id: string, world: Point): MenuItem[] {
           },
         ),
     },
-    {
-      label: t("menu.covering"),
-      run: () =>
-        void textFlow(
-          app,
-          "dialog.covering",
-          () => findSegment(app.doc, id)?.refs ?? "",
-          (doc, value) => {
-            const segment = findSegment(doc, id);
-            if (segment) segment.refs = value.trim();
-          },
-        ),
-    },
-    { label: t("menu.cover"), run: () => looksOf(app, { type: "segment", id }) },
     { separator: true },
-    ...bendItems(app, id, world),
+    { label: t("menu.branchOff"), run: () => branchOffAt(app, id, world) },
     { label: t("menu.addInline"), run: () => addInlineAt(app, id, world) },
-    { label: t("menu.splitSegment"), run: () => splitAt(app, id, world) },
+    ...bendItems(app, id, world),
+    submenu(t("menu.more"), [
+      { label: t("menu.splitSegment"), run: () => splitAt(app, id, world) },
+      {
+        label: t("menu.covering"),
+        run: () =>
+          void textFlow(
+            app,
+            "dialog.covering",
+            () => findSegment(app.doc, id)?.refs ?? "",
+            (doc, value) => {
+              const segment = findSegment(doc, id);
+              if (segment) segment.refs = value.trim();
+            },
+          ),
+      },
+    ]),
     { separator: true },
     { label: t("menu.deleteSegment"), danger: true, run: () => removeEntity(app, "segment", id) },
   ];
+}
+
+/** A new branch leaving this one where it was clicked: the split point is where drawing starts. */
+function branchOffAt(app: AppContext, segmentId: string, world: Point): void {
+  const node = splitQuiet(app, segmentId, world);
+  if (node) startBranchFrom(app, node);
+}
+
+/** Splits a branch at a point and gives back the new node, saying nothing. */
+function splitQuiet(app: AppContext, segmentId: string, world: Point): string {
+  const pos = positionOn(app, segmentId, world);
+  let created = "";
+  editDoc(
+    app,
+    (doc) => {
+      const segment = findSegment(doc, segmentId);
+      if (segment) created = splitSegment(doc, segment, pos)?.id ?? "";
+    },
+    "split",
+  );
+  return created;
 }
 
 /** How near the click has to land on a bend to be about that bend. */
@@ -678,6 +743,7 @@ const INLINE_COLORS: ReadonlyArray<{ key: string; hex: string }> = [
 function inlineItems(app: AppContext, id: string): MenuItem[] {
   const t = app.t;
   const items: MenuItem[] = [
+    { header: findInline(app.doc, id)?.text || t("table.inline.default") },
     {
       label: t("menu.editText"),
       run: () =>
@@ -691,9 +757,8 @@ function inlineItems(app: AppContext, id: string): MenuItem[] {
           },
         ),
     },
-    { separator: true },
-    { header: t("menu.colorHeader") },
   ];
+  const colors: MenuItem[] = [];
 
   const paint = (hex: string): void =>
     void editDoc(
@@ -710,12 +775,13 @@ function inlineItems(app: AppContext, id: string): MenuItem[] {
     // the one it already is says so, because a list of colours with no mark on
     // it makes you change one to find out which you had
     const chosen = now === color.hex;
-    items.push({ label: `${chosen ? "● " : "○ "}${t(color.key)}`, run: () => paint(color.hex) });
+    colors.push({ label: `${chosen ? "● " : "○ "}${t(color.key)}`, run: () => paint(color.hex) });
   }
-  items.push({
+  colors.push({
     label: t("menu.freeColor"),
     run: () => pickFreeColor(now, paint),
   });
+  items.push(submenu(t("menu.colorHeader"), colors));
 
   items.push({ separator: true });
   items.push({ label: t("menu.deleteInline"), danger: true, run: () => removeEntity(app, "inline", id) });
@@ -783,6 +849,7 @@ function tableItems(app: AppContext, id: string, row?: number, col?: number): Me
   if (table && isCatalog(table)) return catalogItems(app, id, row, col);
 
   if (table && table.kind !== "title") {
+    items.push({ header: (table.title ?? "").split(" - ")[0] || t("props.table.title") });
     // actions on the cell that was hit: these used to live in the side grid
     if (row !== undefined && col !== undefined) {
       items.push({
@@ -790,52 +857,34 @@ function tableItems(app: AppContext, id: string, row?: number, col?: number): Me
         run: () => editOnSheet(app, { selection: { type: "table", id }, row, col }),
       });
       if (row >= 0) {
-        items.push({ header: t("props.table.rowMenu", { n: row + 1 }) });
-        items.push({ label: t("props.table.insertAbove"), run: () => insertRow(app, id, row) });
-        items.push({ label: t("props.table.insertBelow"), run: () => insertRow(app, id, row + 1) });
-        items.push({
-          label: t("props.table.moveUp"),
-          disabled: row === 0,
-          run: () => moveRow(app, id, row, -1),
-        });
-        items.push({
-          label: t("props.table.moveDown"),
-          disabled: row >= (table.rows.length ?? 1) - 1,
-          run: () => moveRow(app, id, row, 1),
-        });
-        items.push({ label: t("props.table.deleteRow"), danger: true, run: () => deleteRow(app, id, row) });
+        items.push(
+          submenu(t("props.table.rowMenu", { n: row + 1 }), [
+            { label: t("props.table.insertAbove"), run: () => insertRow(app, id, row) },
+            { label: t("props.table.insertBelow"), run: () => insertRow(app, id, row + 1) },
+            { label: t("props.table.moveUp"), disabled: row === 0, run: () => moveRow(app, id, row, -1) },
+            {
+              label: t("props.table.moveDown"),
+              disabled: row >= (table.rows.length ?? 1) - 1,
+              run: () => moveRow(app, id, row, 1),
+            },
+            { separator: true },
+            { label: t("props.table.deleteRow"), danger: true, run: () => deleteRow(app, id, row) },
+          ]),
+        );
       }
-      items.push({ header: t("menu.columnHeader", { n: col + 1 }) });
-      items.push({ label: t("menu.insertColumn"), run: () => insertColumn(app, id, col + 1) });
-      items.push({
-        label: t("props.table.deleteColumn", { n: col + 1 }),
-        danger: true,
-        run: () => deleteColumn(app, id, col),
-      });
-      items.push({ separator: true });
+      items.push(
+        submenu(t("menu.columnHeader", { n: col + 1 }), [
+          { label: t("menu.insertColumn"), run: () => insertColumn(app, id, col + 1) },
+          { separator: true },
+          {
+            label: t("props.table.deleteColumn", { n: col + 1 }),
+            danger: true,
+            run: () => deleteColumn(app, id, col),
+          },
+        ]),
+      );
     }
-
-    // what a connector is made of is picked from the catalogues, not typed
-    if (isCavityTable(table)) {
-      items.push({
-        label: table.housing ? t("menu.housingIs", { name: table.housing }) : t("menu.housing"),
-        run: () => void assignHousing(app, id),
-      });
-      const termination = tableColumns(table).termination;
-      if (termination === undefined) {
-        items.push({ label: t("menu.addTerminationColumn"), run: () => addTerminationColumn(app, id) });
-      } else if (row !== undefined && row >= 0 && col === termination) {
-        items.push({ label: t("menu.termination"), run: () => void assignTermination(app, id, row) });
-      }
-      items.push({ separator: true });
-    }
-
     items.push({ label: t("menu.addRow"), run: () => addRow(app, id) });
-    items.push({
-      label: t("menu.renameTitle"),
-      run: () => editOnSheet(app, { selection: { type: "table", id }, row: TITLE_ROW, col: 0 }),
-    });
-    items.push({ label: t("props.table.importCsv"), run: () => void importCsvFlow(app, id) });
     const linked = nodeForTable(app.doc, table);
     if (linked) {
       items.push({
@@ -843,9 +892,30 @@ function tableItems(app: AppContext, id: string, row?: number, col?: number): Me
         run: () => app.store.select({ type: "node", id: linked.id }),
       });
     }
-    items.push({ label: t("menu.linkToConnector"), run: () => linkTableMenu(app, id) });
+    const more: MenuItem[] = [];
+
+    // what a connector is made of is picked from the catalogues, not typed
+    if (isCavityTable(table)) {
+      more.push({
+        label: table.housing ? t("menu.housingIs", { name: table.housing }) : t("menu.housing"),
+        run: () => void assignHousing(app, id),
+      });
+      const termination = tableColumns(table).termination;
+      if (termination === undefined) {
+        more.push({ label: t("menu.addTerminationColumn"), run: () => addTerminationColumn(app, id) });
+      } else if (row !== undefined && row >= 0 && col === termination) {
+        items.push({ label: t("menu.termination"), run: () => void assignTermination(app, id, row) });
+      }
+    }
+
+    more.push({
+      label: t("menu.renameTitle"),
+      run: () => editOnSheet(app, { selection: { type: "table", id }, row: TITLE_ROW, col: 0 }),
+    });
+    more.push({ label: t("props.table.importCsv"), run: () => void importCsvFlow(app, id) });
+    more.push({ label: t("menu.linkToConnector"), run: () => linkTableMenu(app, id) });
     const tracking = isAutoLinkEnabled(table);
-    items.push({
+    more.push({
       label: t(tracking ? "menu.autoLinkOff" : "menu.autoLinkOn"),
       run: () => {
         app.store.edit((doc) => {
@@ -856,6 +926,7 @@ function tableItems(app: AppContext, id: string, row?: number, col?: number): Me
         }, "table.autolink");
       },
     });
+    items.push(submenu(t("menu.more"), more));
     items.push({ separator: true });
   }
 
@@ -1112,4 +1183,71 @@ function contributedItems(app: AppContext, target: Selection | null, world: Poin
     }
   }
   return out;
+}
+
+/* ============================ tools on the sheet ============================ */
+
+/**
+ * The same actions the menu offers, for the tool rail: one tool, one click on
+ * the drawing, and the action happens where the click was.
+ */
+export const sheetActions = {
+  /** A connector at a branch end, or on a new stub where the click fell. */
+  async connectorAt(app: AppContext, target: Selection | null, world: Point): Promise<void> {
+    const id = endFor(app, target, world);
+    if (id) await makeConnector(app, id);
+  },
+  /** A splice at a branch end, or on a new stub where the click fell. */
+  async spliceAt(app: AppContext, target: Selection | null, world: Point): Promise<void> {
+    const id = endFor(app, target, world);
+    if (id) await makeSplice(app, id);
+  },
+  labelAt(app: AppContext, target: Selection | null, world: Point): boolean {
+    if (target?.type !== "segment") return false;
+    addInlineAt(app, target.id, world);
+    return true;
+  },
+  erase(app: AppContext, target: Selection | null): boolean {
+    if (!target) return false;
+    removeEntity(app, target.type, target.id);
+    return true;
+  },
+};
+
+/** How far from the branch a new stub reaches out. */
+const STUB = 64;
+
+/**
+ * The node a connector or a splice goes on. A branch end is used as it is; a
+ * click on a branch, or on a node the bundle runs through, grows a short stub
+ * there, the way a breakout is drawn; a click on nothing puts a node down.
+ */
+function endFor(app: AppContext, target: Selection | null, world: Point): string {
+  const snap = app.store.snapEnabled;
+  if (target?.type === "node" && isTerminalNode(app.doc, target.id)) return target.id;
+  let from = "";
+  if (target?.type === "node") from = target.id;
+  else if (target?.type === "segment") from = splitQuiet(app, target.id, world);
+  if (target && !from) return "";
+  let made = "";
+  editDoc(
+    app,
+    (doc) => {
+      if (!from) {
+        made = createJunction(doc, snapTo(world.x, snap), snapTo(world.y, snap)).id;
+        return;
+      }
+      const base = findNode(doc, from);
+      if (!base) return;
+      // out of the way of the bundle: up from a level one, right from an upright one
+      const seg = doc.segments.find((s) => s.a === from || s.b === from);
+      const other = seg ? findNode(doc, seg.a === from ? seg.b : seg.a) : undefined;
+      const level = !other || Math.abs(other.x - base.x) >= Math.abs(other.y - base.y);
+      const end = createJunction(doc, base.x + (level ? 0 : STUB), base.y - (level ? STUB : 0));
+      connectNodes(doc, from, end.id);
+      made = end.id;
+    },
+    "stub",
+  );
+  return made;
 }

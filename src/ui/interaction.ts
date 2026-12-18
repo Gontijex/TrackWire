@@ -21,8 +21,10 @@ import {
   nodeDegree,
   segmentPath,
   findArea,
+  segmentEnds,
+  splitSegment,
 } from "@/core/doc";
-import { clamp, projectPolyline, snapTo } from "@/core/geometry";
+import { clamp, projectPolyline, projectT, snapTo } from "@/core/geometry";
 import type { Store } from "@/core/store";
 import type { Facing } from "@/core/doc";
 import type { EntityType, Point, Selection } from "@/core/types";
@@ -192,10 +194,28 @@ export function attachInteraction(opts: {
   };
 
   /** One click of the branch tool: snaps to or creates a node and links it to the previous one. */
-  const branchStep = (world: Point): void => {
+  const branchStep = (world: Point, on: EventTarget | null = null): void => {
     const nearId = renderer.nodeNear(world, snapRadius());
     let targetId = nearId;
+    // A click on another branch, away from its nodes, is a breakout: the
+    // branch is split there and the new one starts from, or ends at, that point.
+    // a label sitting on a branch counts as the branch under it
+    const hit =
+      !nearId && on instanceof Element ? on.closest('[data-ent="segment"],[data-ent="inline"]') : null;
+    const hitId = hit?.getAttribute("data-id") ?? "";
+    const crossed =
+      hit?.getAttribute("data-ent") === "inline" ? (findInline(store.doc, hitId)?.seg ?? "") : hitId;
     store.edit((doc) => {
+      const seg = crossed ? findSegment(doc, crossed) : undefined;
+      if (!targetId && seg && seg.a !== branchPrev && seg.b !== branchPrev) {
+        const ends = segmentEnds(doc, seg);
+        const at = ends ? projectT(ends[0], ends[1], world) : 0.5;
+        const made = splitSegment(doc, seg, Math.min(0.97, Math.max(0.03, at)));
+        if (made) {
+          targetId = made.id;
+          branchNew = null;
+        }
+      }
       if (!targetId) {
         const created = createJunction(doc, snap(world.x), snap(world.y));
         targetId = created.id;
@@ -316,7 +336,7 @@ export function attachInteraction(opts: {
     if (ev.button !== 0) return;
 
     if (store.tool === "branch") {
-      branchStep(world);
+      branchStep(world, ev.target);
       return;
     }
 

@@ -8,6 +8,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Tool rail.** The sheet's tools down its left edge, each one click away and
+  named: Select, Branch, Connector, Splice, Label, Wall, Grommet, Zone and Erase.
+  Pick one and click on the drawing; a connector or a splice clicked onto a
+  branch grows on a short stub, as a breakout is drawn. Keys C, E and T.
+- **Breakouts while drawing.** Starting or ending a branch on another branch
+  splits it there and joins the two.
+- **Groups in the right-click menu.** Rarer entries sit under _More ▸_, rows and
+  columns of a table under their own lines, with a way back.
+
+### Changed
+
+- The right-click menu names what was clicked, puts the common actions first,
+  and always ends with deleting, apart, after copying and pasting.
+- The Branch button moved from the top bar to the tool rail; on a middling
+  screen the bar drops its tagline and zoom steps before wrapping.
+
 - **Looks.** A gallery, from the bar or the right-click menu, of how things are
   drawn, in a flat style: fourteen connector bodies, boots (straight, 90°, ribbed, heat-shrink,
   metal), finishes for breakouts and splices, and coverings for branches. It

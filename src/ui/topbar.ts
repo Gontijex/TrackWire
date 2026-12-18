@@ -164,7 +164,12 @@ function expandInline(anchor: HTMLElement, items: MenuItem[]): void {
 
   const sub = document.createElement("div");
   sub.className = "navsub";
-  for (const item of items) {
+  // a group is shown open: the drawer has room for its lines
+  const flat = items.flatMap((item): MenuItem[] =>
+    "items" in item ? [{ header: item.label }, ...item.items] : [item],
+  );
+  for (const item of flat) {
+    if ("items" in item) continue;
     if ("separator" in item) {
       const line = document.createElement("div");
       line.className = "navsub__sep";
@@ -188,6 +193,12 @@ function expandInline(anchor: HTMLElement, items: MenuItem[]): void {
   }
   anchor.setAttribute("aria-expanded", "true");
   anchor.after(sub);
+}
+
+/** The zoom steps are the first buttons to go on a middling screen: the wheel and the keys do the same. */
+function zoomStep(el: HTMLButtonElement): HTMLButtonElement {
+  el.classList.add("zoomstep");
+  return el;
 }
 
 /** Opens a menu anchored under the button that asked for it. */
@@ -443,13 +454,6 @@ export function renderTopbar(app: AppContext, host: HTMLElement): void {
     group(
       t("topbar.section.draw"),
       button({
-        label: t("topbar.branch"),
-        iconName: "branch",
-        tip: `${t("topbar.branch.tip")}`,
-        onClick: run(app, "tool.branch"),
-        collapsible: true,
-      }),
-      button({
         label: t("topbar.insert"),
         iconName: "plus",
         tip: t("topbar.insert.tip"),
@@ -541,7 +545,9 @@ export function renderTopbar(app: AppContext, host: HTMLElement): void {
         menu: true,
         collapsible: true,
       }),
-      button({ iconName: "zoomOut", tip: `${t("cmd.zoomOut")} (-)`, onClick: run(app, "view.zoomOut") }),
+      zoomStep(
+        button({ iconName: "zoomOut", tip: `${t("cmd.zoomOut")} (-)`, onClick: run(app, "view.zoomOut") }),
+      ),
       button({
         label: t("topbar.fit.short"),
         iconName: "fit",
@@ -549,7 +555,9 @@ export function renderTopbar(app: AppContext, host: HTMLElement): void {
         onClick: run(app, "view.fit"),
         collapsible: true,
       }),
-      button({ iconName: "zoomIn", tip: `${t("cmd.zoomIn")} (+)`, onClick: run(app, "view.zoomIn") }),
+      zoomStep(
+        button({ iconName: "zoomIn", tip: `${t("cmd.zoomIn")} (+)`, onClick: run(app, "view.zoomIn") }),
+      ),
       snap,
       square,
     ),
