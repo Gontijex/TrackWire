@@ -78,6 +78,13 @@ function show(target: HTMLElement): void {
 
   const rect = target.getBoundingClientRect();
   const size = box.getBoundingClientRect();
+  // a control at the left edge of the sheet keeps its neighbours in sight
+  if (target.dataset["tipSide"] === "right") {
+    const y = rect.top + rect.height / 2 - size.height / 2;
+    box.style.top = `${Math.round(Math.min(Math.max(6, y), window.innerHeight - size.height - 6))}px`;
+    box.style.left = `${Math.round(rect.right + GAP)}px`;
+    return;
+  }
   // above the element where there is room, below otherwise
   const above = rect.top - size.height - GAP >= 6;
   const top = above ? rect.top - size.height - GAP : rect.bottom + GAP;

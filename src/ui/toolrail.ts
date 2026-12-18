@@ -101,6 +101,7 @@ export function mountToolRail(app: AppContext, canvas: HTMLElement, hint: HTMLEl
         button.className = "toolrail__btn" + (tool.id === "erase" ? " toolrail__btn--erase" : "");
         button.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${tool.icon}</svg><span>${t(`rail.${tool.id}`)}</span>`;
         setTip(button, t(`rail.${tool.id}.tip`) + (tool.key ? ` (${tool.key})` : ""));
+        button.dataset["tipSide"] = "right";
         button.addEventListener("click", () => use(tool.id));
         buttons.set(tool.id, button);
         rail.append(button);
