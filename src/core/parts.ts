@@ -347,6 +347,19 @@ export const PARTS: readonly Part[] = [
     ["1", "signal"],
     ["2", "negative"],
   ]),
+  // 0-10 bar, 1-5 V out, fed with 12 V (8-30 V), 1/8" NPT: oil, fuel, water
+  // or boost. Pins as the PS-10B sheet gives them for the current version; an
+  // older one wired differently says so on its body.
+  part(
+    "ps10",
+    "sensors",
+    [
+      ["1", "signal"],
+      ["2", "sensorNeg"],
+      ["3", "v12"],
+    ],
+    { codes: "PS-10B · 5005000694", from: FT },
+  ),
 
   part(
     "idle-pwm",

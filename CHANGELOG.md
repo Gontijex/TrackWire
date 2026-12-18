@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
   named: Select, Branch, Connector, Splice, Label, Wall, Grommet, Zone and Erase.
   Pick one and click on the drawing; a connector or a splice clicked onto a
   branch grows on a short stub, as a breakout is drawn. Keys C, E and T.
+- **PS-10B pressure sensor** (FuelTech, 0-10 bar, 1-5 V, fed with 12 V): oil,
+  fuel, water or boost.
 - **Breakouts while drawing.** Starting or ending a branch on another branch
   splits it there and joins the two.
 - **Groups in the right-click menu.** Rarer entries sit under _More ▸_, rows and

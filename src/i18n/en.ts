@@ -896,6 +896,7 @@ export const en = {
   "part.temperature": "Temperature",
   "part.lambda": "Wideband, LSU 4.9",
   "part.speed": "Speed",
+  "part.ps10": "PS-10 pressure",
   "part.pressure": "Pressure switch",
   "part.idle-pwm": "Idle valve, PWM",
   "part.idle-step": "Idle valve, stepper",

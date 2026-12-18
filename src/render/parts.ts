@@ -302,6 +302,20 @@ const SHAPES: Record<string, { tip: number; half?: number; bare?: boolean; draw:
   },
   temperature: { tip: 63, draw: (g) => threaded(g, FLAT.brass, FLAT.brassDark) },
   pressure: { tip: 63, draw: (g) => threaded(g, FLAT.ash, FLAT.steel) },
+  // stainless body with a hex, a Superseal plug on the back
+  ps10: {
+    tip: 66,
+    draw(g) {
+      box(g, -28, -9, 12, 18, FLAT.ink, 2);
+      box(g, -40, -11, 13, 22, FLAT.pale, 2);
+      stripe(g, -40, -4, -27, -4, FLAT.ash, 1.2);
+      stripe(g, -40, 4, -27, 4, FLAT.ash, 1.2);
+      box(g, -50, -13, 10, 26, FLAT.ash, 1);
+      stripe(g, -45, -13, -45, 13, FLAT.steel, 1.4);
+      box(g, -60, -4.5, 10, 9, FLAT.pale, 1.5);
+      for (let x = -58; x < -51; x += 2.5) stripe(g, x, -4.5, x, 4.5, FLAT.ash, 1);
+    },
+  },
   lambda: {
     tip: 74,
     draw(g) {

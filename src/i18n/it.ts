@@ -910,6 +910,7 @@ export const it = {
   "part.temperature": "Temperatura",
   "part.lambda": "Sonda larga banda, LSU 4.9",
   "part.speed": "Velocità",
+  "part.ps10": "Pressione PS-10",
   "part.pressure": "Pressostato",
   "part.idle-pwm": "Minimo, PWM",
   "part.idle-step": "Minimo, passo-passo",
