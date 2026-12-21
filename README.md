@@ -29,7 +29,7 @@ A static site: no backend, no account, no sign-up, nothing leaving the browser. 
 own computer and is archived as a `.json` file you own. One HTML file is the whole program: download it from
 the release and open it with a double click.
 
-![The sheet and the schematic side by side, showing a four-cylinder engine harness](docs/images/overview.png)
+![The sheet and the schematic side by side, showing a four-cylinder engine harness](docs/images/trackwire-overview.png)
 
 _The sample drawing that ships with it, in both views: the sheet on the left, the schematic on the right.
 It is the engine harness of a 1.4 petrol four-cylinder: battery and main fuse, fuse box, alternator, an ECU
@@ -38,7 +38,7 @@ bulkhead to the cluster. A wire picked in one view lights up in the other._
 
 ## A real harness: Golf MK3 VR6
 
-![The Golf MK3 VR6 engine harness drawn in TrackWire](docs/images/golf-vr6.png)
+![The Golf MK3 VR6 engine harness drawn in TrackWire](docs/images/trackwire-golf-vr6.png)
 
 [`docs/examples/golf-mk3-vr6.json`](docs/examples/golf-mk3-vr6.json) is a complete engine harness drawn
 with TrackWire, built to be crimped by hand: a VW Golf MK3 GTI with an aspirated VR6 2.8 12v, six individual

@@ -29,11 +29,11 @@
 computador e é salvo num arquivo `.json` que é seu. Um único arquivo HTML é o programa inteiro: baixe na
 release e abra com dois cliques.
 
-![A planta e o esquema lado a lado, com um chicote de motor quatro cilindros](docs/images/overview.png)
+![A planta e o esquema lado a lado, com um chicote de motor quatro cilindros](docs/images/trackwire-overview.png)
 
 ## Um chicote de verdade: Golf MK3 VR6
 
-![O chicote do motor do Golf MK3 VR6 desenhado no TrackWire](docs/images/golf-vr6.png)
+![O chicote do motor do Golf MK3 VR6 desenhado no TrackWire](docs/images/trackwire-golf-vr6.png)
 
 [`docs/examples/golf-mk3-vr6.json`](docs/examples/golf-mk3-vr6.json) é um chicote de motor completo,
 desenhado no TrackWire para ser crimpado à mão: um VW Golf MK3 GTI com VR6 2.8 12v aspirado, seis corpos

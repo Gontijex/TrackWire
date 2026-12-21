@@ -28,7 +28,7 @@
 È un sito statico: nessun backend, nessun account, nessuna registrazione, nessun dato che esce dal browser.
 Il disegno vive nel tuo computer e si archivia in un file `.json` che resta tuo.
 
-![Il foglio e lo schema affiancati, con un cablaggio motore a quattro cilindri](docs/images/overview.png)
+![Il foglio e lo schema affiancati, con un cablaggio motore a quattro cilindri](docs/images/trackwire-overview.png)
 
 _Lo schema di esempio incluso, nelle due viste: il foglio a sinistra, lo schema a destra. È il cablaggio
 motore di un 1.4 benzina a quattro cilindri: batteria e fusibile principale, scatola fusibili,
@@ -39,7 +39,7 @@ dalla scatola fusibili al passaparete, con tutti i rami che percorre accesi lung
 
 ## Un cablaggio vero: Golf MK3 VR6
 
-![Il cablaggio motore della Golf MK3 VR6 disegnato in TrackWire](docs/images/golf-vr6.png)
+![Il cablaggio motore della Golf MK3 VR6 disegnato in TrackWire](docs/images/trackwire-golf-vr6.png)
 
 [`docs/examples/golf-mk3-vr6.json`](docs/examples/golf-mk3-vr6.json) è un cablaggio motore
 completo disegnato con TrackWire: una VW Golf MK3 GTI con VR6 2.8 12v aspirato, sei corpi
