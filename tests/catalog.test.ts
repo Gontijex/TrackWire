@@ -707,3 +707,36 @@ describe("a table that names a termination", () => {
     expect(namesATermination(c1)).toBe(false);
   });
 });
+
+describe("Portuguese headings", () => {
+  it("read Via, Para, Cor and Bitola as the columns they are", () => {
+    const cols = tableColumns({
+      id: "t",
+      kind: "table",
+      x: 0,
+      y: 0,
+      head: ["Via", "Para", "Função", "Cor", "Bitola", "Tipo de fio", "Terminação"],
+      rows: [],
+    } as unknown as Table);
+    expect(cols).toMatchObject({
+      cavity: 0,
+      dest: 1,
+      func: 2,
+      color: 3,
+      section: 4,
+      type: 5,
+      termination: 6,
+    });
+  });
+  it("do not take a “Para quê” column for a destination", () => {
+    const cols = tableColumns({
+      id: "t",
+      kind: "table",
+      x: 0,
+      y: 0,
+      head: ["Terminal", "Liga em", "Para quê", "Cor"],
+      rows: [],
+    } as unknown as Table);
+    expect(cols.dest).toBeUndefined();
+  });
+});

@@ -666,7 +666,7 @@ export function tableColumns(t: Table): TableColumns {
     const s = String(h).toLowerCase().trim();
     if (idx.cavity === undefined && /(cavit|cavity|via\b|terminal)/.test(s)) idx.cavity = i;
     if (/\bpin\b|^pin/.test(s) && !/(pn|part)/.test(s)) pins.push(i);
-    if (idx.dest === undefined && /(verso|dest|to\b|goes to|^para\b)/.test(s)) idx.dest = i;
+    if (idx.dest === undefined && /(verso|dest|to\b|goes to|^para$)/.test(s)) idx.dest = i;
     if (idx.color === undefined && /^(colore|color|colour|cor)$/.test(s)) idx.color = i;
     if (idx.section === undefined && /(sezione|section|bitola|gauge|awg|mm²|mm2)/.test(s)) idx.section = i;
     if (idx.func === undefined && /(funzione|função|funcao|function|circuito|circuit|signal|sinal)/.test(s))

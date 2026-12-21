@@ -4112,7 +4112,8 @@
         ["87", "Emenda 1", "Vai aos fusíveis 1, 2, 7 e 8", "vermelho", "4"]
       ],
       "title": "RELÉ 1 - ECU, wideband, flex e A/C",
-      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"]
+      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"],
+      "autoLink": false
     },
     {
       "id": "rl2",
@@ -4127,7 +4128,8 @@
         ["87", "Emenda 2", "Vai aos fusíveis 3 e 4", "vermelho", "4"]
       ],
       "title": "RELÉ 2 - Bomba e lenta",
-      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"]
+      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"],
+      "autoLink": false
     },
     {
       "id": "rl3",
@@ -4142,7 +4144,8 @@
         ["87", "Fusível 5, entrada", "Bobinas", "vermelho", "4"]
       ],
       "title": "RELÉ 3 - Bobinas",
-      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"]
+      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"],
+      "autoLink": false
     },
     {
       "id": "rl4",
@@ -4156,7 +4159,8 @@
         ["87", "Fusível 6, entrada", "Bicos", "vermelho", "2.5"]
       ],
       "title": "RELÉ 4 - Bicos",
-      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"]
+      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"],
+      "autoLink": false
     },
     {
       "id": "rl6",
@@ -4170,7 +4174,8 @@
         ["87", "Compressor, positivo", "Compressor", "vermelho/marrom", "1.5"]
       ],
       "title": "RELÉ 6 - Compressor do A/C",
-      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"]
+      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"],
+      "autoLink": false
     },
     {
       "id": "fus",
@@ -4234,7 +4239,8 @@
         ["87", "Relé 2, pino 85", "Liga bomba, bobinas e bicos", "laranja/violeta", "0.75"]
       ],
       "title": "RELÉ 7 - Liga os relés 2, 3 e 4",
-      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"]
+      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"],
+      "autoLink": false
     },
     {
       "id": "rl8",
@@ -4249,7 +4255,8 @@
         ["87", "ECU1, pino 32", "Avisa a ECU", "verde/marrom", "0.5"]
       ],
       "title": "RELÉ 8 - Avisa a ECU do A/C",
-      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"]
+      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"],
+      "autoLink": false
     },
     {
       "id": "zs",
@@ -4325,7 +4332,8 @@
         ["87", "Ventoinha 1, positivo", "Força", "vermelho/laranja", "6"]
       ],
       "title": "VENTOINHA 1 - relé 1 da caixa",
-      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"]
+      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"],
+      "autoLink": false
     },
     {
       "id": "rv2",
@@ -4339,7 +4347,8 @@
         ["87", "Ventoinha 2, positivo", "Força", "vermelho/rosa", "6"]
       ],
       "title": "VENTOINHA 2 - relé 2 da caixa",
-      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"]
+      "head": ["Terminal", "Liga em", "Para quê", "Cor", "mm²"],
+      "autoLink": false
     },
     {
       "id": "fuv",

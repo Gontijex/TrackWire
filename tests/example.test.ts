@@ -17,3 +17,17 @@ describe("the Golf MK3 VR6 example", () => {
     expect(doc.areas?.length).toBe(raw.areas.length);
   });
 });
+
+describe("the Golf example, checked", () => {
+  it("passes the check with nothing to review", async () => {
+    const { validateDoc } = await import("@/core/validate");
+    const { en } = await import("@/i18n/en");
+    const raw: unknown = JSON.parse(readFileSync("docs/examples/golf-mk3-vr6.json", "utf8"));
+    const t = (key: string, params: Record<string, string | number> = {}): string =>
+      ((en as Record<string, string>)[key] ?? key).replace(/\{(\w+)\}/g, (_, k: string) =>
+        String(params[k] ?? ""),
+      );
+    const issues = validateDoc(normalizeDoc(raw), t);
+    expect(issues.map((i) => (i as { message?: string }).message ?? i)).toEqual([]);
+  });
+});
