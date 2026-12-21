@@ -94,7 +94,7 @@ export default {
   id: ID,
   name: "Connettore tondo (DIN)",
   version: "1.0.0",
-  author: "Harness Designer",
+  author: "TrackWire",
   description:
     "Simbolo di connettore circolare per la tabella degli alloggiamenti e sigle colore DIN 47002. / Round connector symbol for the housing table and DIN 47002 colour codes.",
 

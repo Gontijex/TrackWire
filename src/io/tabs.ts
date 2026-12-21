@@ -8,7 +8,7 @@
  */
 import { DOC_KEY } from "./storage";
 
-const CHANNEL_NAME = "harness-designer";
+const CHANNEL_NAME = "trackwire";
 const SAVED = "doc-saved";
 /** Window within which the channel and the `storage` event count as one save. */
 const DEDUP_MS = 1500;

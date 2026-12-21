@@ -1,12 +1,29 @@
-# Harness Designer
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg" />
+    <img src="docs/images/logo-light.svg" alt="TrackWire" width="440" />
+  </picture>
+</p>
 
-Editor di schemi di cablaggio auto: formboard con fascio a doppia linea, connettori, tabelle cavità,
-verifica di coerenza e distinta fili.
+<p align="center">
+  <b>Cablaggi motore e centraline disegnati come li vuole l'officina.</b><br />
+  Formboard e schema, pin-out veri, verifica di coerenza e una distinta fili da cui crimpare.
+</p>
 
-[![CI](https://github.com/0xDevDav/harness-designer/actions/workflows/ci.yml/badge.svg)](https://github.com/0xDevDav/harness-designer/actions/workflows/ci.yml)
-[![Licenza: MIT](https://img.shields.io/badge/Licenza-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <a href="https://github.com/Gontijex/TrackWire/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Gontijex/TrackWire?include_prereleases&amp;label=release&amp;color=fca311&amp;labelColor=14213d" /></a>
+  <a href="https://github.com/Gontijex/TrackWire/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Gontijex/TrackWire/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="LICENSE"><img alt="Licenza: MIT" src="https://img.shields.io/badge/licenza-MIT-fca311?labelColor=14213d" /></a>
+</p>
 
-**[Demo dal vivo](https://0xdevdav.github.io/harness-designer/)** · [English](README.md)
+<p align="center">
+  <a href="https://github.com/Gontijex/TrackWire/releases"><b>Scarica la beta</b></a> ·
+  <a href="README.md">English</a> ·
+  <a href="README.pt-BR.md">Português</a>
+</p>
+
+> **Beta.** TrackWire 2.0 è in beta: il formato dei disegni è stabile, ma l'interfaccia si muove ancora.
+> Conserva il `.json` di ciò che conta.
 
 È un sito statico: nessun backend, nessun account, nessuna registrazione, nessun dato che esce dal browser.
 Il disegno vive nel tuo computer e si archivia in un file `.json` che resta tuo.
@@ -21,6 +38,8 @@ nella verifica. Un filo scelto in una vista si accende anche nell'altra: qui l'a
 dalla scatola fusibili al passaparete, con tutti i rami che percorre accesi lungo il fascio._
 
 ## Un cablaggio vero: Golf MK3 VR6
+
+![Il cablaggio motore della Golf MK3 VR6 disegnato in TrackWire](docs/images/golf-vr6.png)
 
 [`docs/examples/golf-mk3-vr6.json`](docs/examples/golf-mk3-vr6.json) è un cablaggio motore
 completo disegnato con TrackWire: una VW Golf MK3 GTI con VR6 2.8 12v aspirato, sei corpi
@@ -54,8 +73,8 @@ con **File › Apri**.
 Serve Node 22.12 o superiore, e solo per compilare: quello che esce è statico.
 
 ```bash
-git clone https://github.com/0xDevDav/harness-designer.git
-cd harness-designer
+git clone https://github.com/Gontijex/TrackWire.git
+cd TrackWire
 npm install
 npm run dev        # http://localhost:5173
 ```
@@ -146,7 +165,7 @@ Passo per passo: **[docs/DEPLOY.md](docs/DEPLOY.md)**
 ## Struttura del progetto
 
 ```
-harness-designer/
+TrackWire/
 ├── src/
 │   ├── main.ts           # avvio: servizi, contesto, ascoltatori
 │   ├── app/context.ts    # i contratti dei servizi, da leggere per primo
@@ -162,6 +181,19 @@ harness-designer/
 ```
 
 Scelte di progetto e motivazioni: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
+
+## Contributori
+
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/Gontijex"><img src="https://github.com/Gontijex.png?size=96" width="72" alt="" /><br /><b>Gontijex</b></a><br />TrackWire: manutentore</td>
+    <td align="center"><a href="https://github.com/0xDevDav"><img src="https://github.com/0xDevDav.png?size=96" width="72" alt="" /><br /><b>0xDevDav</b></a><br />Harness Designer: autore originale</td>
+  </tr>
+</table>
+
+TrackWire è un fork di **[Harness Designer](https://github.com/0xDevDav/harness-designer)** di 0xDevDav: il
+foglio, le tabelle cavità, le verifiche, la distinta e i plugin sono opera sua. TrackWire lo porta verso i
+cablaggi motore e le centraline.
 
 ## Licenza
 

@@ -1,33 +1,63 @@
-# Harness Designer
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg" />
+    <img src="docs/images/logo-light.svg" alt="TrackWire" width="440" />
+  </picture>
+</p>
 
-Editor for automotive wiring harness formboard drawings: double-line bundles, connectors, cavity tables,
-consistency checks and wire lists.
+<p align="center">
+  <b>Draw ECU and engine wiring harnesses the way the workshop expects them.</b><br />
+  Formboard and schematic, real pinouts, consistency check and a wire list you can crimp from.
+</p>
 
-[![CI](https://github.com/0xDevDav/harness-designer/actions/workflows/ci.yml/badge.svg)](https://github.com/0xDevDav/harness-designer/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <a href="https://github.com/Gontijex/TrackWire/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Gontijex/TrackWire?include_prereleases&amp;label=release&amp;color=fca311&amp;labelColor=14213d" /></a>
+  <a href="https://github.com/Gontijex/TrackWire/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Gontijex/TrackWire/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-fca311?labelColor=14213d" /></a>
+</p>
 
-**[Live demo](https://0xdevdav.github.io/harness-designer/)** · [Italiano](README.it.md)
+<p align="center">
+  <a href="https://github.com/Gontijex/TrackWire/releases"><b>Download the beta</b></a> ·
+  <a href="README.pt-BR.md">Português</a> ·
+  <a href="README.it.md">Italiano</a>
+</p>
+
+> **Beta.** TrackWire 2.0 is in beta: the drawing format is stable and every file opens
+> in later versions, but the interface is still moving. Keep the `.json` of anything that matters.
 
 A static site: no backend, no account, no sign-up, nothing leaving the browser. Your drawing lives on your
-own computer and is archived as a `.json` file you own.
+own computer and is archived as a `.json` file you own. One HTML file is the whole program: download it from
+the release and open it with a double click.
 
 ![The sheet and the schematic side by side, showing a four-cylinder engine harness](docs/images/overview.png)
 
 _The sample drawing that ships with it, in both views: the sheet on the left, the schematic on the right.
 It is the engine harness of a 1.4 petrol four-cylinder: battery and main fuse, fuse box, alternator, an ECU
 on two connectors, four injectors and four coils, the sensors, two mated pairs and the run through the
-bulkhead to the cluster. Twenty-four pin-outs, seventy-odd wires, and not one problem in the check. A wire
-picked in one view lights up in the other: here the cabin feed, from the fuse box to the bulkhead, with
-every branch it runs through lit along the harness._
+bulkhead to the cluster. A wire picked in one view lights up in the other._
 
 ## A real harness: Golf MK3 VR6
 
-[`docs/examples/golf-mk3-vr6.json`](docs/examples/golf-mk3-vr6.json) is a complete engine
-harness drawn with TrackWire: a VW Golf MK3 GTI with an aspirated VR6 2.8 12v, six
-individual throttle bodies and a Mega Speed MS3-X, revision K. 124 points, 123 branches
-and 97 tables: two ECU connectors, two CPC bulkhead pairs, relay and fuse boxes, coil
-and injector rails, sensors with their real pin orders, splices, coverings and the
-firewall with its grommet. Open it with **File › Open**.
+![The Golf MK3 VR6 engine harness drawn in TrackWire](docs/images/golf-vr6.png)
+
+[`docs/examples/golf-mk3-vr6.json`](docs/examples/golf-mk3-vr6.json) is a complete engine harness drawn
+with TrackWire, built to be crimped by hand: a VW Golf MK3 GTI with an aspirated VR6 2.8 12v, six individual
+throttle bodies and a Mega Speed MS3-X, revision K. 124 points, 123 branches and 97 tables: two ECU
+connectors, two CPC bulkhead pairs, relay and fuse boxes, coil and injector rails, sensors with their real
+pin orders, oil and fuel pressure on FuelTech PS-10B, splices, coverings and the firewall with its grommet.
+Open it with **File › Open**.
+
+## What's new in TrackWire
+
+| Feature                 | Description                                                                                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ECU pinouts**         | Pick the ECU and its table fills from the maker's manual: FuelTech FT300, FT450/FT550, FT470, FT600/FT700, Mega Speed MS3-X and MS2-X, Pandoo, Octtane T1 G3, Pro Tune |
+| **Real sensor pins**    | TPS, crank and cam sensors set to the part actually fitted (VW, GM, Fiat, Ford, Bosch, Delphi, Denso…), with the pin order from its datasheet                          |
+| **Maker's notes**       | The notes printed with a pinout (Mega Speed's seven, for one) shown right under it, where they are read                                                                |
+| **Tool rail**           | Select, Branch, Connector, Splice, Label, Wall, Grommet, Zone and Erase down the left edge, one click each; a connector dropped on a branch grows on its own breakout  |
+| **Grouped right-click** | The menu names what was clicked, keeps the common actions on top and the rest one level down                                                                           |
+| **Engine bay parts**    | Firewall and grommets, ground symbols, battery clamps, boots, shielded cable, FuelTech PS-10B and more                                                                 |
+| **New look**            | Navy and amber, in light and dark                                                                                                                                      |
 
 ## What it does
 
@@ -57,8 +87,8 @@ firewall with its grommet. Open it with **File › Open**.
 Node 22.12 or newer, and only to build: what comes out is static.
 
 ```bash
-git clone https://github.com/0xDevDav/harness-designer.git
-cd harness-designer
+git clone https://github.com/Gontijex/TrackWire.git
+cd TrackWire
 npm install
 npm run dev        # http://localhost:5173
 ```
@@ -134,7 +164,8 @@ connector symbol with the DIN 47002 colour codes.
 
 Full API: **[docs/PLUGINS.md](docs/PLUGINS.md)**
 
-Community plugins, and a template to start from: **[harness-designer-plugins](https://github.com/0xDevDav/harness-designer-plugins)**
+Plugins written for Harness Designer run in TrackWire unchanged: community plugins and a template to start
+from are at **[harness-designer-plugins](https://github.com/0xDevDav/harness-designer-plugins)**.
 
 ## Deploy
 
@@ -149,7 +180,7 @@ Step by step: **[docs/DEPLOY.md](docs/DEPLOY.md)**
 ## Project structure
 
 ```
-harness-designer/
+TrackWire/
 ├── src/
 │   ├── main.ts           # startup: services, context, listeners
 │   ├── app/context.ts    # the service contracts, read this first
@@ -161,16 +192,28 @@ harness-designer/
 │   └── i18n/             # dictionaries
 ├── public/plugins/       # example plugins, loaded at runtime
 ├── tests/                # Vitest over the core
-└── docs/                 # architecture, deploy, plugin API
+└── docs/                 # architecture, deploy, plugin API, examples
 ```
 
 Design notes and the reasoning behind the decisions: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
 
+## Contributors
+
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/Gontijex"><img src="https://github.com/Gontijex.png?size=96" width="72" alt="" /><br /><b>Gontijex</b></a><br />TrackWire: maintainer</td>
+    <td align="center"><a href="https://github.com/0xDevDav"><img src="https://github.com/0xDevDav.png?size=96" width="72" alt="" /><br /><b>0xDevDav</b></a><br />Harness Designer: original author</td>
+  </tr>
+</table>
+
+TrackWire is a fork of **[Harness Designer](https://github.com/0xDevDav/harness-designer)** by 0xDevDav, and
+everything it is built on (the sheet, the cavity tables, the checks, the wire list, the plugin system) is his
+work. TrackWire carries it towards ECU and engine harnesses. Want to help? Read
+**[CONTRIBUTING.md](CONTRIBUTING.md)** and open an issue or a pull request.
+
 ## Licence
 
-MIT: see **[LICENSE](LICENSE)**.
-
-To contribute: **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+MIT: see **[LICENSE](LICENSE)**. The original copyright of Harness Designer is kept there, as the licence asks.
 
 ## Credits
 

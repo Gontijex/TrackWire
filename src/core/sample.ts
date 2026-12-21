@@ -684,7 +684,7 @@ export function sampleDoc(t: Translate): HarnessDoc {
       description: "Sequential injection, coil on plug, CAN link to the cluster and the OBD socket",
       partNumber: "EH-1400.04-C",
       revision: "C",
-      company: "Harness Designer",
+      company: "TrackWire",
       drawnBy: "0xDevDav",
       date: new Date().toLocaleDateString(),
     },

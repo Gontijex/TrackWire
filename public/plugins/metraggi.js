@@ -191,7 +191,7 @@ export default {
   id: ID,
   name: "Metraggi",
   version: "1.0.0",
-  author: "Harness Designer",
+  author: "TrackWire",
   description:
     "Metraggio dei rami raggruppato per copertura, con verifica dei rami privi di lunghezza. / Branch length report grouped by covering, plus a check for branches without length.",
 

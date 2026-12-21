@@ -43,8 +43,8 @@ jobs:
           mkdir -p out
           # the single file is the point of this release: it is named so that
           # what it is, and which version, is clear once downloaded
-          cp dist-standalone/index.html "out/harness-designer-${VERSION}-standalone.html"
-          (cd dist && zip -qr "../out/harness-designer-${VERSION}-site.zip" .)
+          cp dist-standalone/index.html "out/trackwire-${VERSION}-standalone.html"
+          (cd dist && zip -qr "../out/trackwire-${VERSION}-site.zip" .)
           ls -lh out
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
@@ -58,17 +58,22 @@ jobs:
 
           | File | What it is |
           |------|------------|
-          | `harness-designer-VERSION-standalone.html` | The whole program in one file. Download it and open it with a double click: no server, no install, works offline. |
-          | `harness-designer-VERSION-site.zip` | The static site. Unzip it into the public folder of any web host. |
+          | `trackwire-VERSION-standalone.html` | The whole program in one file. Download it and open it with a double click: no server, no install, works offline. |
+          | `trackwire-VERSION-site.zip` | The static site. Unzip it into the public folder of any web host. |
 
-          Or try it without downloading anything: **https://0xdevdav.github.io/harness-designer/**
+          The single file is all you need: no install, no account, nothing leaves your computer.
 
           ---
           EOF
           )
           NOTES="${NOTES//VERSION/$VERSION}"
           printf '%s\n' "$NOTES" > notes.md
-          gh release create "$TAG" out/* \
-            --title "Harness Designer $VERSION" \
+          # a release published by hand for this tag is left as it is
+          if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
+          # a version with a suffix (2.0.0-beta.1) is a pre-release
+          PRE=""
+          case "$VERSION" in *-*) PRE="--prerelease" ;; esac
+          gh release create "$TAG" out/* $PRE \
+            --title "TrackWire $VERSION" \
             --notes-file notes.md \
             --generate-notes

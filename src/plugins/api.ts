@@ -1,5 +1,5 @@
 /**
- * Public plugin API of Harness Designer.
+ * Public plugin API of TrackWire.
  *
  * This file holds types only: it is the reference document for anyone writing
  * an extension. A plugin is an ES module whose `default` export is a

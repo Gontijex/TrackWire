@@ -6,9 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0-beta.1] - 2026-12-21
+
+The first beta of **TrackWire**, the fork of
+[Harness Designer](https://github.com/0xDevDav/harness-designer) by 0xDevDav that
+grows it towards ECU and engine harnesses as a workshop draws them. The drawing
+format is unchanged: every `.json` saved by Harness Designer opens as it was.
+
 ### Added
 
-- The Mega Speed pinouts carry the maker's seven notes, listed under the pick, and give the digital grounds their black wire.
+- **TrackWire identity.** New name, logo and navy-and-amber colours across the
+  program, the README, the icon and the release files.
+- **A real harness as an example.** `docs/examples/golf-mk3-vr6.json`, a VW Golf
+  MK3 GTI VR6 on a Mega Speed MS3-X, ready to open.
+- **The Mega Speed notes.** The maker's seven notes listed under its pinouts,
+  and black for its digital grounds.
 - **Tool rail.** The sheet's tools down its left edge, each one click away and
   named: Select, Branch, Connector, Splice, Label, Wall, Grommet, Zone and Erase.
   Pick one and click on the drawing; a connector or a splice clicked onto a

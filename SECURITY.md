@@ -2,7 +2,7 @@
 
 ## What this application is
 
-Harness Designer is a static site. There is no backend, no account, no database
+TrackWire is a static site. There is no backend, no account, no database
 and no telemetry. Every drawing lives in the browser that opened it: in
 `localStorage` for the autosave, and in the `.json` files you save yourself.
 Nothing is uploaded anywhere.

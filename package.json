@@ -1,7 +1,7 @@
 {
-  "name": "harness-designer",
-  "version": "1.4.0",
-  "description": "Visual editor for automotive wiring harness (formboard) drawings. Static site, no backend, no runtime dependencies.",
+  "name": "trackwire",
+  "version": "2.0.0-beta.1",
+  "description": "TrackWire: draw ECU and automotive wiring harnesses the way the workshop expects them. Static site, no backend, no runtime dependencies.",
   "license": "MIT",
   "type": "module",
   "private": false,
@@ -30,13 +30,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/0xDevDav/harness-designer.git"
+    "url": "git+https://github.com/Gontijex/TrackWire.git"
   },
-  "homepage": "https://github.com/0xDevDav/harness-designer#readme",
+  "homepage": "https://github.com/Gontijex/TrackWire#readme",
   "bugs": {
-    "url": "https://github.com/0xDevDav/harness-designer/issues"
+    "url": "https://github.com/Gontijex/TrackWire/issues"
   },
-  "author": "0xDevDav",
+  "author": "Gontijex",
+  "contributors": [
+    "0xDevDav (original author of Harness Designer)"
+  ],
   "engines": {
     "node": ">=22.12"
   },

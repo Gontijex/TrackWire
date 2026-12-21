@@ -1,5 +1,5 @@
 /**
- * Harness Designer service worker.
+ * TrackWire service worker.
  *
  * No dependencies and no build-generated file list: fingerprinted names change
  * with every release, so they are cached as they pass through here rather than
@@ -18,8 +18,10 @@
  * then never cleaned and the update never lands. What is written here is only
  * what `npm run dev` sees.
  */
-const VERSION = "1.2.0";
-const CACHE_PREFIX = "harness-designer-";
+const VERSION = "2.0.0-beta.1";
+const CACHE_PREFIX = "trackwire-";
+/** the prefix the caches had before the rename, swept on the first activation */
+const OLD_PREFIX = "harness-designer-";
 const CACHE = CACHE_PREFIX + VERSION;
 
 const SCOPE = new URL("./", self.location.href);
@@ -83,7 +85,9 @@ async function precache() {
 async function cleanup() {
   const names = await caches.keys();
   await Promise.all(
-    names.filter((n) => n.startsWith(CACHE_PREFIX) && n !== CACHE).map((n) => caches.delete(n)),
+    names
+      .filter((n) => (n.startsWith(CACHE_PREFIX) && n !== CACHE) || n.startsWith(OLD_PREFIX))
+      .map((n) => caches.delete(n)),
   );
   await self.clients.claim();
 }

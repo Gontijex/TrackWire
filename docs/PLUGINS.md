@@ -10,7 +10,7 @@
 ## Cos'è un plugin
 
 Un plugin è un **modulo ES** (un file `.js`) che l'applicazione carica con un `import()` dinamico e che
-aggiunge funzionalità senza toccare il codice di Harness Designer: comandi, voci di menù contestuale,
+aggiunge funzionalità senza toccare il codice di TrackWire: comandi, voci di menù contestuale,
 regole di verifica, esportatori, simboli di connettore, nomi colore, sezioni della barra laterale e
 traduzioni.
 
@@ -315,7 +315,7 @@ Cosa mostra: **simbolo di connettore**, **il suo posto nella tabella degli allog
 ## What a plugin is
 
 A plugin is an **ES module** (a `.js` file) that the application loads through a dynamic `import()` and
-that extends Harness Designer without touching its code: commands, context-menu entries, validation rules,
+that extends TrackWire without touching its code: commands, context-menu entries, validation rules,
 exporters, connector symbols, colour names, sidebar sections and translations.
 
 A plugin is **not** compiled with the application: it is plain JavaScript, served as-is. It cannot use the
