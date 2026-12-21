@@ -20,6 +20,13 @@ accoppiate e il passaparete fino al quadro. Ventiquattro pin-out, oltre settanta
 nella verifica. Un filo scelto in una vista si accende anche nell'altra: qui l'alimentazione dell'abitacolo,
 dalla scatola fusibili al passaparete, con tutti i rami che percorre accesi lungo il fascio._
 
+## Un cablaggio vero: Golf MK3 VR6
+
+[`docs/examples/golf-mk3-vr6.json`](docs/examples/golf-mk3-vr6.json) è un cablaggio motore
+completo disegnato con TrackWire: una VW Golf MK3 GTI con VR6 2.8 12v aspirato, sei corpi
+farfallati e una Mega Speed MS3-X, revisione K. 124 punti, 123 rami e 97 tabelle. Si apre
+con **File › Apri**.
+
 ## Che cosa fa
 
 | Funzione                    | Descrizione                                                                                                                                                                                                                                  |

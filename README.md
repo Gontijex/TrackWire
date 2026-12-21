@@ -20,6 +20,15 @@ bulkhead to the cluster. Twenty-four pin-outs, seventy-odd wires, and not one pr
 picked in one view lights up in the other: here the cabin feed, from the fuse box to the bulkhead, with
 every branch it runs through lit along the harness._
 
+## A real harness: Golf MK3 VR6
+
+[`docs/examples/golf-mk3-vr6.json`](docs/examples/golf-mk3-vr6.json) is a complete engine
+harness drawn with TrackWire: a VW Golf MK3 GTI with an aspirated VR6 2.8 12v, six
+individual throttle bodies and a Mega Speed MS3-X, revision K. 124 points, 123 branches
+and 97 tables: two ECU connectors, two CPC bulkhead pairs, relay and fuse boxes, coil
+and injector rails, sensors with their real pin orders, splices, coverings and the
+firewall with its grommet. Open it with **File › Open**.
+
 ## What it does
 
 | Feature                     | Description                                                                                                                                                                                                               |
