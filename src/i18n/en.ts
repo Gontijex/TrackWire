@@ -1,6 +1,7 @@
 /**
- * English dictionary. Keys mirror `it.ts`; `tests/i18n.test.ts` fails if any
- * key defined in Italian is missing here.
+ * English dictionary, the reference for every other language.
+ * Adding a key here makes `tests/i18n.test.ts` report the locales where the
+ * matching translation is missing.
  */
 export const en = {
   "app.name": "TrackWire",

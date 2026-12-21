@@ -28,7 +28,7 @@ import { cavityTable, catalogTable, notesTable, revisionsTable, wireListHeadings
 import { Store } from "@/core/store";
 import { validateDoc } from "@/core/validate";
 import { en } from "@/i18n/en";
-import { it as italian } from "@/i18n/it";
+import { pt } from "@/i18n/pt";
 import type { HarnessDoc, Table } from "@/core/types";
 
 const t = (key: string, params: Record<string, string | number> = {}): string =>
@@ -537,7 +537,7 @@ describe("what the consistency check says about housings", () => {
 describe("the templates in both languages", () => {
   const translators = {
     en: (key: string): string => (en as Record<string, string>)[key] ?? key,
-    it: (key: string): string => (italian as Record<string, string>)[key] ?? key,
+    pt: (key: string): string => (pt as Record<string, string>)[key] ?? key,
   };
 
   for (const [name, tr] of Object.entries(translators)) {

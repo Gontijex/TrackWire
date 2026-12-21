@@ -1,5 +1,6 @@
 /**
- * Wire colours. Names are recognized in Italian and in English, and plugins can
+ * Wire colours. Names are recognized in Portuguese, English and Italian (the
+ * language of the drawings made before TrackWire), and plugins can
  * add more (for instance DIN 47002 codes: SW, RT, GE…).
  */
 const BASE_COLORS: Record<string, string> = {
@@ -27,6 +28,7 @@ const BASE_COLORS: Record<string, string> = {
   grey: "#9e9e9e",
   viola: "#7b1fa2",
   purple: "#7b1fa2",
+  roxo: "#7b1fa2",
   violet: "#7b1fa2",
   rosa: "#e57fb3",
   pink: "#e57fb3",
@@ -43,8 +45,8 @@ const BASE_COLORS: Record<string, string> = {
 /**
  * Standard wiring colour palette: IEC 60757 codes (the first) and DIN 47002
  * (the second, used by European components). This is the list behind the colour
- * picker; `it` and `en` are the texts actually written into the cell, and both
- * are recognized by `colorOf`.
+ * picker; `pt` and `en` are the texts actually written into the cell, and they
+ * are recognized by `colorOf` together with the Italian ones.
  */
 export interface WireColor {
   /** stable identifier, independent of language */
@@ -54,28 +56,38 @@ export interface WireColor {
   code: string;
   /** DIN 47002 code, where it differs */
   din?: string;
-  it: string;
+  pt: string;
   en: string;
+  /** the Italian name, still read back from drawings made in Harness Designer */
+  it: string;
 }
 
 export const WIRE_PALETTE: readonly WireColor[] = [
-  { key: "black", hex: "#111111", code: "BK", din: "SW", it: "nero", en: "black" },
-  { key: "brown", hex: "#7a4b22", code: "BN", din: "BR", it: "marrone", en: "brown" },
-  { key: "red", hex: "#c62828", code: "RD", din: "RT", it: "rosso", en: "red" },
-  { key: "orange", hex: "#e88a1a", code: "OG", din: "OR", it: "arancio", en: "orange" },
-  { key: "yellow", hex: "#e6c700", code: "YE", din: "GE", it: "giallo", en: "yellow" },
-  { key: "green", hex: "#2e9e3f", code: "GN", it: "verde", en: "green" },
-  { key: "blue", hex: "#1d4fd7", code: "BU", din: "BL", it: "blu", en: "blue" },
-  { key: "lightblue", hex: "#4a9fe0", code: "LBU", din: "HBL", it: "azzurro", en: "lightblue" },
-  { key: "violet", hex: "#7b1fa2", code: "VT", din: "VI", it: "viola", en: "violet" },
-  { key: "grey", hex: "#9e9e9e", code: "GY", din: "GR", it: "grigio", en: "grey" },
-  { key: "white", hex: "#ffffff", code: "WH", din: "WS", it: "bianco", en: "white" },
-  { key: "pink", hex: "#e57fb3", code: "PK", din: "RS", it: "rosa", en: "pink" },
-  { key: "turquoise", hex: "#12a4a4", code: "TQ", it: "turchese", en: "turquoise" },
-  { key: "beige", hex: "#e6d3b3", code: "BEI", it: "beige", en: "beige" },
-  { key: "gold", hex: "#c9a227", code: "GD", it: "oro", en: "gold" },
-  { key: "silver", hex: "#c0c4c8", code: "SR", it: "argento", en: "silver" },
-  { key: "clear", hex: "#e8ecf0", code: "CL", it: "trasparente", en: "clear" },
+  { key: "black", hex: "#111111", code: "BK", din: "SW", pt: "preto", it: "nero", en: "black" },
+  { key: "brown", hex: "#7a4b22", code: "BN", din: "BR", pt: "marrom", it: "marrone", en: "brown" },
+  { key: "red", hex: "#c62828", code: "RD", din: "RT", pt: "vermelho", it: "rosso", en: "red" },
+  { key: "orange", hex: "#e88a1a", code: "OG", din: "OR", pt: "laranja", it: "arancio", en: "orange" },
+  { key: "yellow", hex: "#e6c700", code: "YE", din: "GE", pt: "amarelo", it: "giallo", en: "yellow" },
+  { key: "green", hex: "#2e9e3f", code: "GN", pt: "verde", it: "verde", en: "green" },
+  { key: "blue", hex: "#1d4fd7", code: "BU", din: "BL", pt: "azul", it: "blu", en: "blue" },
+  {
+    key: "lightblue",
+    hex: "#4a9fe0",
+    code: "LBU",
+    din: "HBL",
+    pt: "azul claro",
+    it: "azzurro",
+    en: "lightblue",
+  },
+  { key: "violet", hex: "#7b1fa2", code: "VT", din: "VI", pt: "violeta", it: "viola", en: "violet" },
+  { key: "grey", hex: "#9e9e9e", code: "GY", din: "GR", pt: "cinza", it: "grigio", en: "grey" },
+  { key: "white", hex: "#ffffff", code: "WH", din: "WS", pt: "branco", it: "bianco", en: "white" },
+  { key: "pink", hex: "#e57fb3", code: "PK", din: "RS", pt: "rosa", it: "rosa", en: "pink" },
+  { key: "turquoise", hex: "#12a4a4", code: "TQ", pt: "turquesa", it: "turchese", en: "turquoise" },
+  { key: "beige", hex: "#e6d3b3", code: "BEI", pt: "bege", it: "beige", en: "beige" },
+  { key: "gold", hex: "#c9a227", code: "GD", pt: "dourado", it: "oro", en: "gold" },
+  { key: "silver", hex: "#c0c4c8", code: "SR", pt: "prateado", it: "argento", en: "silver" },
+  { key: "clear", hex: "#e8ecf0", code: "CL", pt: "transparente", it: "trasparente", en: "clear" },
 ];
 
 const custom = new Map<string, string>();
@@ -89,6 +101,7 @@ for (const c of WIRE_PALETTE) {
   // would write a word into the cell that nothing can resolve, and the swatch
   // would come out empty. Deriving them here keeps the two lists from drifting
   // apart, which is exactly how turquoise ended up unrecognized.
+  BASE_COLORS[c.pt] ??= c.hex;
   BASE_COLORS[c.it] ??= c.hex;
   BASE_COLORS[c.en] ??= c.hex;
 }

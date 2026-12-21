@@ -16,7 +16,7 @@ import { setTip } from "@/ui/tooltip";
  */
 
 /** Colour name in the interface language: this is the text written into the cell. */
-export const wireColorName = (c: WireColor): string => (getLocale() === "en" ? c.en : c.it);
+export const wireColorName = (c: WireColor): string => (getLocale() === "pt" ? c.pt : c.en);
 
 /** Readable label with the code, for the button and the tooltips. */
 export const wireColorLabel = (c: WireColor): string => `${wireColorName(c)} · ${c.code}`;
@@ -128,7 +128,7 @@ export function openColorPicker({ anchor, value, onPick }: PickerOptions): void 
       setTip(b, label);
       b.setAttribute("aria-label", label);
       if (color) {
-        b.appendChild(swatch(color.it, 22, 14));
+        b.appendChild(swatch(color.en, 22, 14));
         const code = document.createElement("span");
         code.className = "picker__code";
         code.textContent = color.code;

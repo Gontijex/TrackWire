@@ -27,7 +27,7 @@ const TEMPLATE = `export default {
       run: () => api.ui.toast("Ciao dal plugin!"),
     });
 
-    api.i18n.add("it", { "plugin.mio-plugin.saluta": "Saluta" });
+    api.i18n.add("pt", { "plugin.mio-plugin.saluta": "Dizer olá" });
     api.i18n.add("en", { "plugin.mio-plugin.saluta": "Say hello" });
   },
 };`;

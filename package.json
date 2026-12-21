@@ -38,7 +38,8 @@
   },
   "author": "Gontijex",
   "contributors": [
-    "0xDevDav (original author of Harness Designer)"
+    "0xDevDav (original author of Harness Designer)",
+    "jtdyal (Harness Designer contributor)"
   ],
   "engines": {
     "node": ">=22.12"

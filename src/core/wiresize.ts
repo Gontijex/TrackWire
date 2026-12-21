@@ -218,7 +218,7 @@ export function sameSize(a: string, aUnit: WireUnit, b: string, bUnit: WireUnit)
 }
 
 /** The headings of a wire list, in the two languages the application is written in. */
-const WIRE_LIST_HEADS = [/^(from|da)$/i, /^(to|a)$/i, /^(length|lunghezza)$/i];
+const WIRE_LIST_HEADS = [/^(from|da|de)$/i, /^(to|a|para)$/i, /^(length|lunghezza|comprimento)$/i];
 
 /**
  * The tables whose Section column is a wire size: the cavity tables and the

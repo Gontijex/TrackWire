@@ -17,6 +17,9 @@ format is unchanged: every `.json` saved by Harness Designer opens as it was.
 
 - **TrackWire identity.** New name, logo and navy-and-amber colours across the
   program, the README, the icon and the release files.
+- **Portuguese.** The interface speaks Brazilian Portuguese and English, colour
+  names and table headings included. Portuguese replaces Italian; drawings made
+  in Italian still open, with their colour names and headings read as before.
 - **A real harness as an example.** `docs/examples/golf-mk3-vr6.json`, a VW Golf
   MK3 GTI VR6 on a Mega Speed MS3-X, ready to open.
 - **The Mega Speed notes.** The maker's seven notes listed under its pinouts,

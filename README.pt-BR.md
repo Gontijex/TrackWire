@@ -18,8 +18,7 @@
 
 <p align="center">
   <a href="https://github.com/Gontijex/TrackWire/releases"><b>Baixar a beta</b></a> ·
-  <a href="README.md">English</a> ·
-  <a href="README.it.md">Italiano</a>
+  <a href="README.md">English</a>
 </p>
 
 > **Beta.** O TrackWire 2.0 está em beta: o formato dos desenhos é estável e todo arquivo abre nas
@@ -40,7 +39,7 @@ desenhado no TrackWire para ser crimpado à mão: um VW Golf MK3 GTI com VR6 2.8
 de borboleta individuais e uma Mega Speed MS3-X, revisão K. São 124 pontos, 123 ramos e 97 quadros: dois
 conectores da ECU, dois pares de CPC na parede corta-fogo, caixas de relés e fusíveis, flautas de bobinas e
 bicos, sensores com a pinagem real, pressão de óleo e de combustível com FuelTech PS-10B, emendas,
-revestimentos e o passa-fio. Abra em **File › Open**.
+revestimentos e o passa-fio. Abra em **Arquivo › Abrir**.
 
 ## O que ele faz
 
@@ -78,10 +77,11 @@ npm run dev        # http://localhost:5173
   <tr>
     <td align="center"><a href="https://github.com/Gontijex"><img src="https://github.com/Gontijex.png?size=96" width="72" alt="" /><br /><b>Gontijex</b></a><br />TrackWire: mantenedor</td>
     <td align="center"><a href="https://github.com/0xDevDav"><img src="https://github.com/0xDevDav.png?size=96" width="72" alt="" /><br /><b>0xDevDav</b></a><br />Harness Designer: autor original</td>
+    <td align="center"><a href="https://github.com/jtdyal"><img src="https://github.com/jtdyal.png?size=96" width="72" alt="" /><br /><b>jtdyal</b></a><br />Harness Designer: colaborador</td>
   </tr>
 </table>
 
-O TrackWire é um fork do **[Harness Designer](https://github.com/0xDevDav/harness-designer)**, de 0xDevDav. A
+O TrackWire é um fork do **[Harness Designer](https://github.com/0xDevDav/harness-designer)**, de 0xDevDav, com contribuições de jtdyal. A
 folha, os quadros de pinos, as verificações, a lista de fios e os plugins são trabalho dele; o TrackWire
 leva esse trabalho para os chicotes de motor e de injeção. Quer ajudar? Leia o
 **[CONTRIBUTING.md](CONTRIBUTING.md)** e abra uma issue ou um pull request.

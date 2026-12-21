@@ -1,8 +1,8 @@
-import { it } from "./it";
 import { en } from "./en";
+import { pt } from "./pt";
 
-/** Reference dictionary: Italian defines the set of keys. */
-export type MessageKey = keyof typeof it;
+/** Reference dictionary: English defines the set of keys. */
+export type MessageKey = keyof typeof en;
 export type Messages = Record<string, string>;
 export type Params = Record<string, string | number>;
 
@@ -10,7 +10,7 @@ export type Params = Record<string, string | number>;
 export type Translate = (key: MessageKey | (string & {}), params?: Params) => string;
 
 /** The two languages that ship with the application. Plugins can add more. */
-export const BUILTIN_LOCALES = ["it", "en"] as const;
+export const BUILTIN_LOCALES = ["pt", "en"] as const;
 
 /**
  * A language code. The built-in ones are listed so they autocomplete, but the
@@ -18,8 +18,8 @@ export const BUILTIN_LOCALES = ["it", "en"] as const;
  */
 export type Locale = (typeof BUILTIN_LOCALES)[number] | (string & {});
 
-const bundles: Record<string, Messages> = { it: { ...it }, en: { ...en } };
-const names: Record<string, string> = { it: "Italiano", en: "English" };
+const bundles: Record<string, Messages> = { pt: { ...pt }, en: { ...en } };
+const names: Record<string, string> = { pt: "Português", en: "English" };
 
 /**
  * Every language currently available, in registration order. Read it rather
@@ -34,7 +34,7 @@ export function localeName(locale: Locale): string {
   return names[locale] ?? locale;
 }
 
-let current: Locale = "it";
+let current: Locale = "pt";
 const listeners = new Set<(locale: Locale) => void>();
 
 const STORAGE_KEY = "harness.locale";
@@ -48,13 +48,13 @@ const savedLocale = (): string | null => {
   }
 };
 
-/** Initial locale: saved preference, then browser language, then Italian. */
+/** Initial locale: saved preference, then browser language, then English. */
 export function detectLocale(): Locale {
   const saved = savedLocale();
   if (saved && saved in bundles) return saved;
-  const nav = typeof navigator !== "undefined" ? navigator.language.toLowerCase() : "it";
+  const nav = typeof navigator !== "undefined" ? navigator.language.toLowerCase() : "en";
   const match = locales().find((l) => nav.startsWith(l));
-  return match ?? "it";
+  return match ?? "en";
 }
 
 export function getLocale(): Locale {
@@ -115,11 +115,11 @@ const interpolate = (template: string, params?: Params): string =>
 
 /**
  * Translates a key. If it is missing from the active locale it falls back to
- * Italian and, in the last resort, returns the key itself: an untranslated
+ * English and, in the last resort, returns the key itself: an untranslated
  * message must never make information vanish from the interface.
  */
 export const t: Translate = (key, params) => {
-  const message = bundles[current]?.[key] ?? bundles["it"]?.[key];
+  const message = bundles[current]?.[key] ?? bundles["en"]?.[key];
   if (message === undefined) {
     if (import.meta.env?.DEV) console.warn(`[i18n] missing key: ${key}`);
     return String(key);
@@ -130,5 +130,5 @@ export const t: Translate = (key, params) => {
 /** Keys missing from a locale, used by the tests. */
 export function missingKeys(locale: Locale): string[] {
   const bundle = bundles[locale] ?? {};
-  return Object.keys(bundles["it"] ?? {}).filter((k) => bundle[k] === undefined);
+  return Object.keys(bundles["en"] ?? {}).filter((k) => bundle[k] === undefined);
 }

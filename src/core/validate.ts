@@ -47,7 +47,7 @@ const noteReferences: ValidationRule = {
   run({ doc, t }) {
     const issues: Issue[] = [];
     const notesTable = doc.tables.find(
-      (tb) => tb.kind === "table" && /^(note|notes)\b/i.test(tb.title ?? ""),
+      (tb) => tb.kind === "table" && /^(note|notes|notas)\b/i.test(tb.title ?? ""),
     );
     if (!notesTable) return issues;
     const known = new Set(notesTable.rows.map((r) => String(r[0] ?? "").trim()));

@@ -17,19 +17,19 @@ const ID = "metraggi";
 /* ============================ dizionari ============================ */
 
 const MESSAGES = {
-  it: {
-    "plugin.metraggi.command": "Metraggio per copertura",
-    "plugin.metraggi.table.title": "Metraggi per copertura",
-    "plugin.metraggi.head.covering": "Copertura",
-    "plugin.metraggi.head.branches": "Rami",
-    "plugin.metraggi.head.mm": "Lunghezza (mm)",
-    "plugin.metraggi.head.m": "Lunghezza (m)",
-    "plugin.metraggi.covering.none": "Senza copertura",
-    "plugin.metraggi.row.total": "Totale",
-    "plugin.metraggi.row.unmeasured": "Rami senza lunghezza",
-    "plugin.metraggi.toast.done": "Metraggi aggiornati: {branches} rami, {meters} m",
-    "plugin.metraggi.toast.empty": "Nessun ramo con una lunghezza interpretabile",
-    "plugin.metraggi.issue.noLength": "Ramo {branch}: lunghezza mancante o non interpretabile",
+  pt: {
+    "plugin.metraggi.command": "Metragem por revestimento",
+    "plugin.metraggi.table.title": "Metragem por revestimento",
+    "plugin.metraggi.head.covering": "Revestimento",
+    "plugin.metraggi.head.branches": "Ramos",
+    "plugin.metraggi.head.mm": "Comprimento (mm)",
+    "plugin.metraggi.head.m": "Comprimento (m)",
+    "plugin.metraggi.covering.none": "Sem revestimento",
+    "plugin.metraggi.row.total": "Total",
+    "plugin.metraggi.row.unmeasured": "Ramos sem comprimento",
+    "plugin.metraggi.toast.done": "Metragem atualizada: {branches} ramos, {meters} m",
+    "plugin.metraggi.toast.empty": "Nenhum ramo com comprimento legível",
+    "plugin.metraggi.issue.noLength": "Ramo {branch}: comprimento faltando ou ilegível",
   },
   en: {
     "plugin.metraggi.command": "Length report by covering",
@@ -203,7 +203,7 @@ export default {
       disposed = true;
     });
 
-    api.i18n.add("it", MESSAGES.it);
+    api.i18n.add("pt", MESSAGES.pt);
     api.i18n.add("en", MESSAGES.en);
 
     api.commands.register({

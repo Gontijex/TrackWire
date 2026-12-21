@@ -17,8 +17,8 @@ const STYLE_ID = "round";
 const SVGNS = "http://www.w3.org/2000/svg";
 
 const MESSAGES = {
-  it: {
-    "plugin.connettore-tondo.style": "Connettore tondo (DIN)",
+  pt: {
+    "plugin.connettore-tondo.style": "Conector redondo (DIN)",
   },
   en: {
     "plugin.connettore-tondo.style": "Round connector (DIN)",
@@ -99,7 +99,7 @@ export default {
     "Simbolo di connettore circolare per la tabella degli alloggiamenti e sigle colore DIN 47002. / Round connector symbol for the housing table and DIN 47002 colour codes.",
 
   activate(api) {
-    api.i18n.add("it", MESSAGES.it);
+    api.i18n.add("pt", MESSAGES.pt);
     api.i18n.add("en", MESSAGES.en);
 
     api.symbols.registerConnector({

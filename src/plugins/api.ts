@@ -197,7 +197,7 @@ export interface PluginAPI {
      *
      * `name` is written in the language itself: whoever is looking for their
      * own tongue is not reading the current one. Keys the language does not
-     * translate fall back to Italian, so a partial translation is usable from
+     * translate fall back to English, so a partial translation is usable from
      * the first key.
      *
      * If the user had that language selected before, it is applied as soon as

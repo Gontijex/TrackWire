@@ -18,8 +18,7 @@
 
 <p align="center">
   <a href="https://github.com/Gontijex/TrackWire/releases"><b>Download the beta</b></a> ·
-  <a href="README.pt-BR.md">Português</a> ·
-  <a href="README.it.md">Italiano</a>
+  <a href="README.pt-BR.md">Português</a>
 </p>
 
 > **Beta.** TrackWire 2.0 is in beta: the drawing format is stable and every file opens
@@ -75,7 +74,7 @@ Open it with **File › Open**.
 | **Consistency check**       | Mismatched cross-references, missing cavities, one-way links and disagreeing wire properties, each clickable                                                                                                              |
 | **Two-ends rule**           | The same colour across three or more connectors is flagged as the wiring mistake it is. Exempt: the wires of a colour that meet at one splice, black as ground, and the colours the drawing leaves out in the Check panel |
 | **Wire list**               | Generated from the tables, mirrored pairs collapsed, cut lengths summed, exportable as CSV                                                                                                                                |
-| **Bilingual**               | Italian and English, switchable at runtime, colour names included                                                                                                                                                         |
+| **Bilingual**               | Portuguese and English, switchable at runtime, colour names included                                                                                                                                                      |
 | **Plugins**                 | Commands, validation rules, exporters, connector symbols and colour names, without recompiling                                                                                                                            |
 | **Command palette**         | `Ctrl+K` for every action and its shortcut                                                                                                                                                                                |
 | **Light and dark**          | The sheet stays light in both, because that is what gets printed                                                                                                                                                          |
@@ -203,11 +202,12 @@ Design notes and the reasoning behind the decisions: **[docs/ARCHITECTURE.md](do
   <tr>
     <td align="center"><a href="https://github.com/Gontijex"><img src="https://github.com/Gontijex.png?size=96" width="72" alt="" /><br /><b>Gontijex</b></a><br />TrackWire: maintainer</td>
     <td align="center"><a href="https://github.com/0xDevDav"><img src="https://github.com/0xDevDav.png?size=96" width="72" alt="" /><br /><b>0xDevDav</b></a><br />Harness Designer: original author</td>
+    <td align="center"><a href="https://github.com/jtdyal"><img src="https://github.com/jtdyal.png?size=96" width="72" alt="" /><br /><b>jtdyal</b></a><br />Harness Designer: contributor</td>
   </tr>
 </table>
 
-TrackWire is a fork of **[Harness Designer](https://github.com/0xDevDav/harness-designer)** by 0xDevDav, and
-everything it is built on (the sheet, the cavity tables, the checks, the wire list, the plugin system) is his
+TrackWire is a fork of **[Harness Designer](https://github.com/0xDevDav/harness-designer)** by 0xDevDav, with contributions from jtdyal, and
+everything it is built on (the sheet, the cavity tables, the checks, the wire list, the plugin system) is their
 work. TrackWire carries it towards ECU and engine harnesses. Want to help? Read
 **[CONTRIBUTING.md](CONTRIBUTING.md)** and open an issue or a pull request.
 
