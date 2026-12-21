@@ -867,6 +867,7 @@ export const en = {
   "looks.ecuPinout.count": "{n} pins.",
   "looks.ecuPinout.apply": "Fill the table with this pinout",
   "looks.ecuPinout.keeps": "Pins already wired keep their wires; only what each pin is for is rewritten.",
+  "looks.ecuPinout.notes": "The maker's notes",
   "looks.ecuWire": "wire {color}",
   "looks.pinout": "Pinout",
   "looks.dwell": "dwell",

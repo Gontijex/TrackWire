@@ -1939,3 +1939,7 @@ body {
 .panel .muted.small {
   overflow-wrap: anywhere;
 }
+.looks__notes {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}

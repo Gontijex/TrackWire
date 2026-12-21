@@ -17,7 +17,20 @@ export interface EcuPinout {
   pins: readonly (readonly [pin: string, func: string, color: string])[];
   /** what the user should still check before relying on it */
   caveat?: string;
+  /** the maker's own observations printed with the pinout, in its order */
+  notes?: readonly string[];
 }
+
+/** The observations printed under the Costa Mega Speed MS3-X pinout. */
+const MEGASPEED_NOTES: readonly string[] = [
+  "Todos os fios pretos são terras digitais.",
+  "Utilize sempre multímetro e caneta de polaridade.",
+  "Cuidado para não confundir 5V com 12V (pós-chave).",
+  "Em caso de dúvidas, entre em contato com o suporte.",
+  "Toda função com S/PN não tem porta nativa.",
+  "Toda entrada de botão e função relé é sinal negativo.",
+  "Ao lado de algumas funções vem a porta respectiva, por exemplo (TableSwitch).",
+];
 
 export const ECU_PINOUTS: readonly EcuPinout[] = [
   {
@@ -389,7 +402,7 @@ export const ECU_PINOUTS: readonly EcuPinout[] = [
       ["34", "Entrada de botão (Datalog)", ""],
       ["35", "Terra de potência (bloco)", ""],
     ],
-    caveat: "Funções S/PN não têm porta nativa. Entradas de botão e saídas de relé são sinal negativo.",
+    notes: MEGASPEED_NOTES,
   },
   {
     id: "megaspeed-ms3x-2",
@@ -420,7 +433,7 @@ export const ECU_PINOUTS: readonly EcuPinout[] = [
       ["20", "Sensor linear (ADC12)", ""],
       ["21", "Sensor linear (S/PN)", ""],
       ["22", "Saída 5V para sensores", ""],
-      ["23", "Terra digital (direto na bateria)", ""],
+      ["23", "Terra digital (direto na bateria)", "Preto"],
       ["24", "Saída ignição A (Pb0)", ""],
       ["25", "Saída ignição B (Pb1)", ""],
       ["26", "Saída ignição C (Pb2)", ""],
@@ -430,12 +443,12 @@ export const ECU_PINOUTS: readonly EcuPinout[] = [
       ["30", "Saída ignição G (Pb6)", ""],
       ["31", "Saída ignição H (Pb7)", ""],
       ["32", "Vazio", ""],
-      ["33", "Terra digital para sensores", ""],
-      ["34", "Terra digital para sensores", ""],
-      ["35", "Terra digital para sensores", ""],
+      ["33", "Terra digital para sensores", "Preto"],
+      ["34", "Terra digital para sensores", "Preto"],
+      ["35", "Terra digital para sensores", "Preto"],
     ],
-    caveat:
-      "Funções S/PN não têm porta nativa. Entradas de botão e saídas de relé são sinal negativo. Não confunda o 5V (pino 22) com o 12V (pino 12).",
+    caveat: "Não confunda o 5V (pino 22) com o 12V (pino 12).",
+    notes: MEGASPEED_NOTES,
   },
   {
     id: "megaspeed-ms2x",
@@ -475,13 +488,14 @@ export const ECU_PINOUTS: readonly EcuPinout[] = [
       ["29", "Motor de passo 1B", ""],
       ["30", "Motor de passo 2A", ""],
       ["31", "Motor de passo 2B", ""],
-      ["32", "Terra digital (− bateria)", ""],
-      ["33", "Terra digital (− bateria)", ""],
+      ["32", "Terra digital (− bateria)", "Preto"],
+      ["33", "Terra digital (− bateria)", "Preto"],
       ["34", "Saída 5V (sensores)", ""],
       ["35", "12V de alimentação", ""],
     ],
     caveat:
-      "Siga pela pinagem, não pela cor. Não confunda o pino 34 (5V) com o 35 (12V). Entradas de botão e saídas de relé são sinal negativo; as funções extras vêm na etiqueta da ECU.",
+      "Siga pela pinagem, não pela cor. Não confunda o pino 34 (5V) com o 35 (12V). As funções extras vêm na etiqueta da ECU.",
+    notes: MEGASPEED_NOTES,
   },
   {
     id: "pandoo-power-pro",

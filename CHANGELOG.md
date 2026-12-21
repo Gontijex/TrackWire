@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- The Mega Speed pinouts carry the maker's seven notes, listed under the pick, and give the digital grounds their black wire.
 - **Tool rail.** The sheet's tools down its left edge, each one click away and
   named: Select, Branch, Connector, Splice, Label, Wall, Grommet, Zone and Erase.
   Pick one and click on the drawing; a connector or a splice clicked onto a

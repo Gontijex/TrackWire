@@ -388,11 +388,28 @@ function ecuSection(app: AppContext, host: HTMLElement, node: HNode): void {
           .join(" ")
       : "";
   };
+  const notes = document.createElement("ol");
+  notes.className = "muted small looks__notes";
+  const list = (): void => {
+    const p = ecuPinout(pick.value);
+    notes.replaceChildren(
+      ...(p?.notes ?? []).map((n) => {
+        const li = document.createElement("li");
+        li.textContent = n;
+        return li;
+      }),
+    );
+    notes.hidden = !p?.notes?.length;
+    notes.setAttribute("aria-label", t("looks.ecuPinout.notes"));
+  };
   pick.addEventListener("change", tell);
+  pick.addEventListener("change", list);
   tell();
+  list();
   inside.append(
     pick,
     about,
+    notes,
     action(t("looks.ecuPinout.apply"), () => {
       const p = ecuPinout(pick.value);
       if (p)

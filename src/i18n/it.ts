@@ -881,6 +881,7 @@ export const it = {
   "looks.ecuPinout.count": "{n} pin.",
   "looks.ecuPinout.apply": "Riempi la tabella con questa piedinatura",
   "looks.ecuPinout.keeps": "I pin già collegati tengono i loro fili; si riscrive solo a cosa serve ogni pin.",
+  "looks.ecuPinout.notes": "Note del costruttore",
   "looks.ecuWire": "filo {color}",
   "looks.pinout": "Piedinatura",
   "looks.dwell": "dwell",
